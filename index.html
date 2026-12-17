@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เดินสำรวจสวนสัตว์ 3D</title>
+<link rel="stylesheet" href="./walk.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<body>
+<header><h1>เดินสำรวจสวนสัตว์ 3D</h1><a href="./survey.html">พิกัดและระดับรอยต่อ</a></header>
+<main>
+<section id="stage" aria-label="ฉากสวนสัตว์สามมิติ">
+<div id="view"></div>
+<div class="tag" id="position">กำลังเตรียมฉาก</div>
+<div class="tag route-tag" id="route" hidden>ทางเชื่อมจำลอง</div>
+<div id="crosshair" aria-hidden="true">+</div>
+<div class="pad" aria-label="ปุ่มเดิน"><button data-key="w" aria-label="เดินหน้า">↑</button><div><button data-key="a" aria-label="เดินซ้าย">←</button><button data-key="s" aria-label="ถอย">↓</button><button data-key="d" aria-label="เดินขวา">→</button></div></div>
+<p id="status" role="status">กำลังเปิดแผนที่</p>
+</section>
+<aside>
+<h2>แผนที่โซน</h2>
+<canvas id="map" width="295" height="340" aria-label="แผนที่โซนและทางเชื่อม"></canvas>
+<div class="legend"><i></i> ทางเชื่อมจำลอง</div>
+<label for="destination">เลือกจุดหมาย</label>
+<select id="destination"></select>
+<div class="actions"><button id="guide">เดินตามเส้นทาง</button><button id="stop" disabled>หยุด</button></div>
+<p class="help">เดินเองด้วย WASD หรือปุ่มลูกศรบนจอ ลากฉากเพื่อหันมอง กด Esc เพื่อหยุดเดินตามเส้นทาง</p>
+<p class="help">ฉากโหลดโมเดลตามระยะจากตำแหน่งผู้เดิน</p>
+</aside>
+</main>
+<script type="module" src="./walk.js"></script>
+</body></html>

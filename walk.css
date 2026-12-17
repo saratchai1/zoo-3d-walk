@@ -1,0 +1,31 @@
+:root{font:16px system-ui,sans-serif;color:#f4f6e9;background:#15211d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;justify-content:space-between;align-items:center;padding:.75rem clamp(.75rem,3vw,2rem);gap:1rem}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1rem,3.5vw,1.55rem)}
+header a{color:#d2e2b2;font-size:.875rem}
+main{display:grid;grid-template-columns:minmax(0,1fr) 315px;min-height:calc(100dvh - 58px)}
+#stage{position:relative;min-height:580px;background:#829a96;overflow:hidden}
+#view,#view canvas{position:absolute;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view canvas:active{cursor:grabbing}
+.tag,#status{position:absolute;background:#101e1bed;border-radius:.5rem;padding:.45rem .7rem;font-size:.86rem;pointer-events:none}
+.tag{top:.8rem;left:.8rem}
+.route-tag{left:auto;right:.8rem;background:#594020;color:#ffe9b9}
+#status{bottom:.7rem;right:.8rem;max-width:62%}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;opacity:.65;pointer-events:none}
+.pad{position:absolute;bottom:1rem;left:1rem;text-align:center;touch-action:none}
+button,select{font:inherit;border:1px solid #617864;border-radius:.45rem;padding:.45rem .7rem;background:#283f35;color:#fff}
+button{cursor:pointer}
+button:hover:not(:disabled){background:#435f43}
+button:disabled{opacity:.5;cursor:default}
+.pad button{width:2.65rem;height:2.45rem;margin:.08rem;background:#162721dc}
+:focus-visible{outline:2px solid #f8d58c;outline-offset:2px}
+aside{padding:1rem;background:#1e3028;display:flex;flex-direction:column;gap:.65rem}
+h2{font-size:1.05rem}
+#map{width:100%;max-width:295px;background:#12221c;border:1px solid #40564a;border-radius:.5rem}
+.legend,.help{font-size:.82rem;color:#d0ddcc}
+.legend i{display:inline-block;width:1.4rem;border-top:2px dashed #ffd487;vertical-align:middle;margin-right:.35rem}
+.actions{display:flex;gap:.4rem}
+#guide{background:#3b593f}
+@media(max-width:760px){main{display:block}#stage{min-height:420px;height:65dvh}aside{display:grid;grid-template-columns:1fr 1fr;align-items:start}aside h2,#map,.legend{grid-column:1/-1}#map{height:210px;width:auto}.help{grid-column:1/-1}}
