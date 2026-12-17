@@ -155,7 +155,7 @@ function halt(){
   path=[];goal="";
   $("stop").disabled=true;
 }
-$("stop").onclick=halt;
+$("stop").onclick=()=>{halt();renderer.domElement.focus({preventScroll:true});};
 $("guide").onclick=()=>{
   if(person.bridge) {
     $("status").textContent="เดินให้ถึงปลายทางเชื่อมก่อนเลือกเส้นทางใหม่";
@@ -164,6 +164,7 @@ $("guide").onclick=()=>{
   goal=$("destination").value;
   path=nav.route(person,goal)??[];
   $("stop").disabled=!path.length;
+  if(path.length) renderer.domElement.focus({preventScroll:true});
 };
 window.addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
@@ -185,6 +186,8 @@ for(const button of document.querySelectorAll("[data-key]")){
   button.onpointercancel=()=>pressed.delete(button.dataset.key);
 }
 const surface=renderer.domElement;
+surface.tabIndex=0;
+surface.setAttribute("aria-label","มุมมองสามมิติ ลากเพื่อหันมอง");
 surface.onpointerdown=e=>{dragging=[e.clientX,e.clientY];surface.setPointerCapture(e.pointerId);};
 surface.onlostpointercapture=()=>{dragging=null;};
 surface.onpointermove=e=>{
@@ -242,3 +245,4 @@ function frame(now){
   renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
+
