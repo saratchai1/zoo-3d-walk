@@ -1,0 +1,39 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HAE04 • ภาพถ่าย พอยต์คลาวด์ และ Blender</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui;color:#eaf4ef;background:#0c171e;min-height:100dvh;display:flex;flex-direction:column}header,footer,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{padding:14px 3vw;background:#13232c}b,figcaption{color:#a5efca}header b,footer span{margin-right:auto}button,a,select{font:inherit;color:inherit;background:#203842;border:1px solid #415861;border-radius:8px;padding:6px 12px;text-decoration:none;cursor:pointer}button:hover,a:hover{background:#a5efca;color:#13232c}main{width:94%;margin:auto;padding:18px 0}h1{font-size:clamp(22px,2.4vw,38px);margin:0 auto 0 0}#gallery{display:flex;gap:12px;margin:18px 0}figure{margin:0;flex:1;min-width:0}figcaption{margin-bottom:8px}img{width:100%;display:block}p{margin:8px 0;font-size:clamp(16px,1.4vw,23px)}small{color:#afc1c9}#split{position:relative;width:min(100%,78vh);margin:18px auto;--x:50%;touch-action:none}#over{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}#split label{position:absolute;top:8px;background:#08171bcc;padding:5px 8px}#l{left:6px}#r{right:6px}#line{position:absolute;inset:0 auto 0 var(--x);width:2px;background:white}#line:after{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);background:#fff;color:#11212c;font-size:22px;border-radius:50%;padding:4px 8px}input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}#split:focus-within{outline:2px solid #a5efca}[hidden]{display:none!important}
+@media(max-width:760px){body{font-size:14px}#gallery{display:grid;grid-template-columns:1fr 1fr}figure:first-child{grid-column:1/-1}header,footer{padding:8px 3vw}button,a,select{padding:5px 7px}footer{position:sticky;bottom:0}}
+</style>
+<header><b>HAE04　โซนควายน้ำ</b><a href="https://saratchai1.github.io/zoo-3d-walk/buffalo/">ดูจุดสแกน 3D</a><button id="full">เต็มจอ</button></header>
+<main><nav><h1></h1><select aria-label="เลือกรูปแบบเปรียบเทียบ"><option>ดูทั้งสามภาพ</option><option>ภาพถ่าย ↔ พอยต์คลาวด์</option><option>พอยต์คลาวด์ ↔ Blender</option><option>ภาพถ่าย ↔ Blender</option></select></nav>
+<div id="gallery"></div><div id="split" hidden><img id="under" alt=""><img id="over" alt=""><label id="l"></label><label id="r"></label><div id="line"></div><input type="range" min="0" max="100" value="50" aria-label="ลากเพื่อเปรียบเทียบ"></div>
+<p></p><small id="note"></small></main>
+<footer><span id="num"></span><button id="prev">← ก่อนหน้า</button><button id="next">ถัดไป →</button></footer>
+<script>
+const slides=[
+[2726,'กิ่งแยกของต้นไม้เทียม','เทียบปลายกิ่งทั้งสองกับแนวท่อนไม้ที่พาดอยู่ด้านหน้า'],
+[2732,'ท่อนไม้เหนือแนวหิน','ไล่ตามแนวท่อนไม้จากมุมล่างซ้ายไปยังกลุ่มลำต้นด้านหลัง'],
+[2765,'แนวบ่อหน้าผาหิน','แนวขอบบ่อโค้งไปทางผาหิน ส่วนสีขาวในบ่อคือบริเวณที่ภาพพอยต์คลาวด์ไม่แสดงจุด'],
+[2767,'โค้งบ่อและค้ำยันต้นไม้','เทียบส่วนโค้งของขอบบ่อกับตำแหน่งค้ำยันต้นไม้ด้านขวา']
+];
+const labels=['ภาพถ่าย','พอยต์คลาวด์','Blender v3f'],files=['photo','scan','blend'],q=s=>document.querySelector(s),sel=q('select'),bar=q('input');
+let i=0;
+const assets={};
+function show(){
+ const [id,title,copy]=slides[i],src=k=>assets[id+'-'+files[k]]||id+'-'+files[k]+'.jpg';
+ q('h1').textContent=title;q('p').textContent=copy;
+ q('#note').textContent='IMG_'+id+'　·　มุมกล้องเทียบโดยประมาณ ภาพ Blender แสดงแบบจำลอง ส่วนภาพพอยต์คลาวด์แสดงจุดที่สแกนได้';
+ q('#num').textContent='0'+(i+1)+' / 04';
+ const m=sel.selectedIndex;q('#gallery').hidden=!!m;q('#split').hidden=!m;
+ if(!m){q('#gallery').innerHTML=labels.map((name,k)=>'<figure><figcaption>'+name+'</figcaption><img alt="'+name+' '+title+'" src="'+src(k)+'"></figure>').join('');return}
+ const [a,b]=[[0,1],[1,2],[0,2]][m-1];q('#over').src=src(a);q('#under').src=src(b);
+ q('#l').textContent=labels[a];q('#r').textContent=labels[b];bar.value=50;bar.oninput();
+}
+bar.oninput=()=>q('#split').style.setProperty('--x',bar.value+'%');
+sel.onchange=show;
+function go(d){i=(i+d+slides.length)%slides.length;show()}
+q('#prev').onclick=()=>go(-1);q('#next').onclick=()=>go(1);
+document.onkeydown=e=>{if(!['INPUT','SELECT'].includes(e.target.tagName)){if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)}};
+q('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+document.onfullscreenchange=()=>q('#full').textContent=document.fullscreenElement?'ออกจากเต็มจอ':'เต็มจอ';
+show();
+</script></html>
