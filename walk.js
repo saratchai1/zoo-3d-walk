@@ -150,7 +150,55 @@ function drawMap(){
 }
 
 const pressed=new Set();
-let path=[], goal="", dragging=null;
+let path=[], goal="";
+const pointers=new Map();
+const explorer=$("explorer");
+const fullscreenButton=$("fullscreen");
+const zoomIn=$("zoom-in"),zoomOut=$("zoom-out"),zoomReset=$("zoom-reset");
+const zoomStep=1.2,minZoom=.65,maxZoom=4;
+
+function zoomBy(factor) {
+  camera.zoom=T.MathUtils.clamp(camera.zoom*factor,minZoom,maxZoom);
+  camera.updateProjectionMatrix();
+  zoomIn.disabled=camera.zoom>=maxZoom;
+  zoomOut.disabled=camera.zoom<=minZoom;
+  zoomReset.textContent=Math.round(camera.zoom*100)+"%";
+}
+zoomIn.onclick=()=>zoomBy(zoomStep);
+zoomOut.onclick=()=>zoomBy(1/zoomStep);
+zoomReset.onclick=()=>zoomBy(1/camera.zoom);
+
+function updateFullscreenButton(){
+  const active=document.fullscreenElement===explorer || explorer.classList.contains("full-window");
+  const label=active?"ออกจากเต็มจอ":"เต็มจอ";
+  fullscreenButton.setAttribute("aria-pressed",String(active));
+  fullscreenButton.querySelector("span").textContent=label;
+  fullscreenButton.title=label+" (F)";
+}
+function setFullWindow(active){
+  explorer.classList.toggle("full-window",active);
+  document.body.classList.toggle("full-window",active);
+  updateFullscreenButton();
+}
+async function toggleFullscreen(){
+  if(explorer.classList.contains("full-window")){
+    setFullWindow(false);
+  } else if(document.fullscreenElement===explorer){
+    await document.exitFullscreen();
+  } else {
+    if(document.fullscreenEnabled && explorer.requestFullscreen){
+      try{
+        await explorer.requestFullscreen();
+        return;
+      } catch {
+        // Embedded or mobile browsers may decline native fullscreen.
+      }
+    }
+    setFullWindow(true);
+  }
+}
+fullscreenButton.onclick=toggleFullscreen;
+document.addEventListener("fullscreenchange",updateFullscreenButton);
 function halt(){
   path=[];goal="";
   $("stop").disabled=true;
@@ -168,7 +216,23 @@ $("guide").onclick=()=>{
 };
 window.addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
-  if(k==="escape"){halt();return;}
+  if(k==="escape"){
+    if(explorer.classList.contains("full-window")) setFullWindow(false);
+    else halt();
+    return;
+  }
+  if(e.ctrlKey||e.altKey||e.metaKey||/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)||e.target.isContentEditable) return;
+  if(k==="f"){
+    e.preventDefault();
+    if(!e.repeat) toggleFullscreen();
+    return;
+  }
+  if(["+","=","-","0"].includes(k)){
+    e.preventDefault();
+    if(k==="0") setZoom(1);
+    else zoomBy(k==="-"?1/zoomStep:zoomStep);
+    return;
+  }
   if(!["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"].includes(k)||
       /^(SELECT|BUTTON|INPUT)$/.test(e.target.tagName)) return;
   e.preventDefault();
@@ -188,13 +252,41 @@ for(const button of document.querySelectorAll("[data-key]")){
 const surface=renderer.domElement;
 surface.tabIndex=0;
 surface.setAttribute("aria-label","มุมมองสามมิติ ลากเพื่อหันมอง");
-surface.onpointerdown=e=>{dragging=[e.clientX,e.clientY];surface.setPointerCapture(e.pointerId);};
-surface.onlostpointercapture=()=>{dragging=null;};
+surface.addEventListener("wheel",e=>{
+  e.preventDefault();
+  const factor=e.deltaMode===1?16:e.deltaMode===2?surface.clientHeight:1;
+  zoomBy(Math.exp(-T.MathUtils.clamp(e.deltaY*factor,-160,160)*.002));
+},{passive:false});
+surface.addEventListener("wheel",e=>{
+  e.preventDefault();
+  const unit=e.deltaMode===1?16:e.deltaMode===2?surface.clientHeight:1;
+  zoomBy(Math.exp(-T.MathUtils.clamp(e.deltaY*unit,-160,160)*.002));
+},{passive:false});
+surface.onpointerdown=e=>{
+  if(e.button!==0) return;
+  pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  surface.setPointerCapture(e.pointerId);
+};
+function releasePointer(e){pointers.delete(e.pointerId);}
+surface.onlostpointercapture=releasePointer;
+surface.onpointercancel=releasePointer;
+surface.onpointerup=releasePointer;
 surface.onpointermove=e=>{
-  if(!dragging) return;
-  yaw-=(e.clientX-dragging[0])*.005;
-  pitch=T.MathUtils.clamp(pitch-(e.clientY-dragging[1])*.004,-1.05,1.05);
-  dragging=[e.clientX,e.clientY];
+  const previous=pointers.get(e.pointerId);
+  if(!previous) return;
+  const next=[e.clientX,e.clientY];
+  pointers.set(e.pointerId,next);
+  if(pointers.size===2 && e.pointerType==="touch"){
+    const other=[...pointers].find(([id])=>id!==e.pointerId)[1];
+    const oldDistance=Math.hypot(previous[0]-other[0],previous[1]-other[1]);
+    const newDistance=Math.hypot(next[0]-other[0],next[1]-other[1]);
+    if(oldDistance>8 && newDistance>8) zoomBy(newDistance/oldDistance);
+    return;
+  }
+  if(pointers.size!==1) return;
+  const sensitivity=.005/Math.max(1,camera.zoom);
+  yaw-=(next[0]-previous[0])*sensitivity;
+  pitch=T.MathUtils.clamp(pitch-(next[1]-previous[1])*sensitivity*.8,-1.05,1.05);
 };
 function navigate(dt) {
   if(!states.get(person.zone).group && !person.bridge) return;

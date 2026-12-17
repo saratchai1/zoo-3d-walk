@@ -29,3 +29,34 @@ h2{font-size:1.05rem}
 .actions{display:flex;gap:.4rem}
 #guide{background:#3b593f}
 @media(max-width:760px){main{display:block}#stage{min-height:420px;height:65dvh}aside{display:grid;grid-template-columns:1fr 1fr;align-items:start}aside h2,#map,.legend{grid-column:1/-1}#map{height:210px;width:auto}.help{grid-column:1/-1}}
+.view-tools{position:absolute;top:3.5rem;right:.8rem;display:grid;justify-items:end;gap:.45rem}
+.view-tools button{background:#162721f5;min-height:44px}
+.view-tools button:hover:not(:disabled){background:#385541}
+#fullscreen{display:flex;align-items:center;gap:.4rem;font-size:.84rem}
+.zoom-tools{display:grid;border:1px solid #617864;border-radius:.5rem;overflow:hidden}
+.zoom-tools button{min-width:54px;border:0;border-radius:0;padding:0 .4rem;font-size:1.45rem}
+.zoom-tools button+button{border-top:1px solid #617864}
+.zoom-tools button:focus-visible{outline-offset:-3px}
+#zoom-reset{font-size:.78rem;font-variant-numeric:tabular-nums}
+.route-controls{display:grid;gap:.5rem;min-width:0}
+.route-controls select{width:100%}
+.route-controls .actions{flex-wrap:wrap}
+body.full-window{overflow:hidden}
+#explorer.full-window{position:fixed;inset:0;z-index:10}
+#explorer:is(:fullscreen,.full-window){display:grid;grid-template-columns:minmax(0,1fr) minmax(170px, min(28vw,315px));width:100%;height:100dvh;min-height:0;background:#15211d}
+#explorer:is(:fullscreen,.full-window) #stage{height:auto;min-height:0}
+#explorer:is(:fullscreen,.full-window) aside{display:flex;min-height:0;overflow:auto}
+#explorer:is(:fullscreen,.full-window) #map{width:100%;height:auto;max-height:46dvh;object-fit:contain;flex:none}
+@media(max-width:760px) and (orientation:portrait){
+  #explorer:is(:fullscreen,.full-window){grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  #explorer:is(:fullscreen,.full-window) aside{display:grid;grid-template-columns:96px minmax(0,1fr);gap:.3rem .75rem;max-height:34dvh;padding:.5rem .75rem}
+  #explorer:is(:fullscreen,.full-window) aside h2{grid-column:1;font-size:.85rem}
+  #explorer:is(:fullscreen,.full-window) #map{grid-column:1;max-height:108px}
+  #explorer:is(:fullscreen,.full-window) .route-controls{grid-area:1/2/3/3;font-size:.85rem}
+  #explorer:is(:fullscreen,.full-window) .legend{grid-column:1/-1}
+  #explorer:is(:fullscreen,.full-window) .help{display:none}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #explorer:is(:fullscreen,.full-window) aside{padding:.6rem;gap:.4rem}
+  #explorer:is(:fullscreen,.full-window) .help{display:none}
+}
