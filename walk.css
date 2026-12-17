@@ -79,3 +79,8 @@ body.full-window{overflow:hidden}
 }
 .route-tag{top:3.5rem;left:.8rem;right:auto;max-width:55%}
 
+#all{background:#d4efac;color:#14271b;font-weight:700}
+#all:hover,#all[aria-pressed=true]{background:#f1ffce;color:#13271a}
+.aerial .pad,.aerial #route{display:none}
+.aerial #status{max-width:94%}
+@media(max-height:480px){.view-tools{grid-template-columns:auto auto}.zoom-tools{grid-column:1/-1}}

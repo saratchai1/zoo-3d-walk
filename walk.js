@@ -74,7 +74,8 @@ function stream(now) {
   }
   const nearby=zones.filter(({id})=>id!==current && distances.get(id)<=(states.get(id).group?60:36))
     .sort((a,b)=>distances.get(a.id)-distances.get(b.id));
-  const wanted=new Set([current,nearby[0]?.id]);
+  const wanted=level>=3 || flight>=3 ? new Set(zones.map(z=>z.id)) : new Set([current,nearby[0]?.id]);
+  let pending=[...states.values()].filter(s=>s.request).length;
   for(const zone of zones){
     const state=states.get(zone.id);
     if(!wanted.has(zone.id)){
@@ -82,8 +83,9 @@ function stream(now) {
       if(state.group){scene.remove(state.group);dispose(state.group);state.group=null;}
       continue;
     }
-    if(state.group||state.request||(state.retry??0)>now) continue;
+    if(pending>=2||state.group||state.request||(state.retry??0)>now) continue;
     const request=new AbortController();
+    pending++;
     state.request=request;
     makeZone(zone,request.signal).then(group=>{
       if(state.request!==request){dispose(group);return;}
@@ -102,7 +104,7 @@ function stream(now) {
   const active=[...states].filter(([,state])=>state.group).map(([id])=>zones.find(zone=>zone.id===id).name);
   const loading=[...states].filter(([,state])=>state.request).map(([id])=>zones.find(zone=>zone.id===id).name);
   $("status").textContent=loading.length?"กำลังโหลด "+loading.join(" · "):
-    states.get(modelId(person.zone)).error?"โหลดฉากไม่สำเร็จ กำลังลองใหม่":
+    [...wanted].some(id=>states.get(id)?.error)?"โหลดบางโซนไม่สำเร็จ กำลังลองใหม่":
     active.length?"โหลดแล้ว "+active.join(" · "):"กำลังเตรียมโมเดล";
   $("stage").dataset.loaded=[...states].filter(([,state])=>state.group).map(([id])=>id).join(",");
 }
@@ -157,20 +159,45 @@ const fullscreenButton=$("fullscreen");
 const zoomIn=$("zoom-in"),zoomOut=$("zoom-out"),zoomReset=$("zoom-reset");
 const zoomStep=1.2;
 const drone=$("drone");
-let level=0,flight=0;
+let level=0,flight=0,orbit=false,azimuth=0,tilt=0;
+const all=$("all");
+const siteBox=new T.Box3();
+for(const area of Object.values(data.zones)){
+  const [a,b,c,d]=area.bounds;
+  siteBox.expandByPoint(new T.Vector3(a,0,b));
+  siteBox.expandByPoint(new T.Vector3(c,0,d));
+}
+const center=new T.Vector3(),corner=new T.Vector3();
+function frameSite(){
+  const box=siteBox.clone();
+  for(const {group} of states.values()){
+    if(group) box.union(group.userData.bounds??=new T.Box3().setFromObject(group));
+  }
+  box.getCenter(center);
+  const inverse=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2+tilt,azimuth,0,"YXZ")).invert();
+  let distance=1;
+  for(const x of [box.min.x,box.max.x]) for(const y of [box.min.y,box.max.y]) for(const z of [box.min.z,box.max.z]){
+    corner.set(x,y,z).sub(center).applyQuaternion(inverse);
+    distance=Math.max(distance,corner.z+1.17*Math.max(Math.abs(corner.x)/camera.aspect,Math.abs(corner.y))/halfAngle);
+  }
+  return distance;
+}
 const pan=new T.Vector2();
 const halfAngle=Math.tan(T.MathUtils.degToRad(camera.fov/2));
 
 function setLevel(value){
   level=T.MathUtils.clamp(value,-Math.log(4)/Math.log(zoomStep),8);
   if(Math.abs(level)<.001) level=0;
-  if(level<=0) pan.set(0,0);
+  if(level<3){orbit=false;tilt=azimuth=0;}
+  if(level<=0||level===8) pan.set(0,0);
+  all.setAttribute("aria-pressed",String(orbit));
+  $("stage").classList.toggle("aerial",level>=3);
   camera.zoom=level<0?Math.pow(zoomStep,-level):1;
   camera.updateProjectionMatrix();
   zoomIn.disabled=camera.zoom>=3.9999;
   zoomOut.disabled=level>=8;
-  drone.textContent=level>0?"กลับมาเดิน":"มุมโดรน";
-  drone.setAttribute("aria-pressed",String(level>0));
+  drone.textContent=level>0&&!orbit?"กลับมาเดิน":"มุมโดรน";
+  drone.setAttribute("aria-pressed",String(level>0&&!orbit));
   zoomReset.textContent=level>0?"กลับพื้น":Math.round(camera.zoom*100)+"%";
   $("crosshair").hidden=level>0;
 }
@@ -179,9 +206,18 @@ function zoomBy(factor){
 }
 function toggleDrone(){
   pan.set(0,0);
-  setLevel(level>0?0:8);
+  const back=level>0&&!orbit;
+  orbit=false;tilt=azimuth=0;
+  setLevel(back?0:8);
 }
 drone.onclick=toggleDrone;
+function showSite(){
+  halt();pressed.clear();
+  orbit=true;azimuth=-.32;tilt=.63;
+  setLevel(8);
+  stream(performance.now());
+}
+all.onclick=showSite;
 zoomIn.onclick=()=>zoomBy(zoomStep);
 zoomOut.onclick=()=>zoomBy(1/zoomStep);
 zoomReset.onclick=()=>setLevel(0);
@@ -192,22 +228,18 @@ function updateCamera(dt){
   if(Math.abs(target-flight)<.002) flight=target;
   const overhead=T.MathUtils.smoothstep(flight,0,3);
   const overview=T.MathUtils.smoothstep(flight,4,8);
-  const group=states.get(modelId(person.zone)).group;
-  let centerX=person.x,centerZ=person.z,fit=135;
-  if(overview>0 && group){
-    const box=group.userData.bounds??=new T.Box3().setFromObject(group);
-    centerX=(box.min.x+box.max.x)/2;
-    centerZ=(box.min.z+box.max.z)/2;
-    const span=Math.max(box.max.z-box.min.z,(box.max.x-box.min.x)/camera.aspect);
-    fit=Math.max(110,box.max.y-height+span*.60/halfAngle);
-  }
-  const lift=flight<=4?4*flight+2*flight*flight:T.MathUtils.lerp(48,fit,overview);
-  const x=T.MathUtils.lerp(person.x,centerX,overview)+pan.x*overhead;
-  const z=T.MathUtils.lerp(person.z,centerZ,overview)+pan.y*overhead;
-  camera.position.set(x,height+lift,z);
-  camera.rotation.set(T.MathUtils.lerp(pitch,-Math.PI/2,overhead),
-    Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-overhead),0,"YXZ");
-  camera.far=Math.max(650,lift+500);
+  const distance=overview>0?frameSite():48;
+  const lift=flight<=4?4*flight+2*flight*flight:T.MathUtils.lerp(48,distance,overview);
+  const angle=tilt*T.MathUtils.smoothstep(flight,3,6);
+  const heading=azimuth*T.MathUtils.smoothstep(flight,3,6);
+  camera.rotation.set(T.MathUtils.lerp(pitch,-Math.PI/2,overhead)+angle,
+    Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-overhead)+heading,0,"YXZ");
+  camera.position.set(T.MathUtils.lerp(person.x,center.x,overview)+pan.x*overhead,
+    T.MathUtils.lerp(height,center.y,overview),
+    T.MathUtils.lerp(person.z,center.z,overview)+pan.y*overhead);
+  if(flight>=3) camera.translateZ(lift);
+  else camera.position.y+=lift;
+  camera.far=Math.max(900,lift+900);
   camera.updateProjectionMatrix();
   scene.fog.density=.0035*(1-overhead);
 }
@@ -256,6 +288,7 @@ function updateActions(){
 }
 $("destination").onchange=updateActions;
 $("jump").onclick=()=>{
+  setLevel(0);flight=0;
   halt();
   const zone=$("destination").value;
   const [x,y,z]=data.zones[zone].spawn;
@@ -290,6 +323,7 @@ window.addEventListener("keydown",e=>{
     return;
   }
   if(e.ctrlKey||e.altKey||e.metaKey||/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)||e.target.isContentEditable) return;
+  if(k==="v"){if(!e.repeat) showSite();return;}
   if(k==="t"){if(!e.repeat) toggleDrone();return;}
   if(k==="f"){
     e.preventDefault();
@@ -348,6 +382,11 @@ surface.onpointermove=e=>{
     return;
   }
   if(pointers.size!==1) return;
+  if(orbit&&!e.shiftKey){
+    azimuth-=(next[0]-previous[0])*.006;
+    tilt=T.MathUtils.clamp(tilt+(next[1]-previous[1])*.005,0,1.18);
+    return;
+  }
   if(level>=3){
     const units=2*halfAngle*Math.max(1,camera.position.y-person.y)/surface.clientHeight;
     pan.x=T.MathUtils.clamp(pan.x-(next[0]-previous[0])*units,-110,110);
@@ -359,7 +398,7 @@ surface.onpointermove=e=>{
   pitch=T.MathUtils.clamp(pitch-(next[1]-previous[1])*sensitivity*.8,-1.05,1.05);
 };
 function navigate(dt) {
-  if(!states.get(modelId(person.zone)).group) return;
+  if(level>=3||!states.get(modelId(person.zone)).group) return;
   if(path.length){
     const point=path[0], dx=point.x-person.x,dz=point.z-person.z;
     const length=Math.hypot(dx,dz);
@@ -396,7 +435,7 @@ function frame(now){
   navigate(dt);
   if(now-lastStream>230){
     stream(now);drawMap();lastStream=now;
-    $("position").textContent=zoneById.get(person.zone).name+" · ระดับ "+person.y.toFixed(2)+" ม.";
+    $("position").textContent=orbit?"รวมทุกโซน · ลากเพื่อหมุน":level>=7.99?"มุมสูง · เอเชียและแอฟริกา":zoneById.get(person.zone).name+" · ระดับ "+person.y.toFixed(2)+" ม.";
     $("stage").dataset.zone=person.zone;
     if($("stage").dataset.lastZone!==person.zone){updateActions();$("stage").dataset.lastZone=person.zone;}
     if(goal) $("stop").disabled=false;
@@ -405,6 +444,5 @@ function frame(now){
   updateCamera(dt);
   renderer.render(scene,camera);
 }
+if(new URLSearchParams(location.search).get("view")==="all"){showSite();flight=8;}
 requestAnimationFrame(frame);
-
-
