@@ -68,3 +68,14 @@ body.full-window{overflow:hidden}
   .view-tools button{min-height:36px}
   #status{font-size:.72rem;max-width:45%}
 }
+
+#jump{background:#cce7a7;color:#182f24;font-weight:bold}
+#jump:hover{background:#e3f4cb}
+@media(max-width:760px) and (orientation:portrait){
+ #explorer:is(:fullscreen,.full-window) .route-controls{gap:.24rem}
+ #explorer:is(:fullscreen,.full-window) .route-controls :is(button,select){padding:.28rem .42rem}
+ #explorer:is(:fullscreen,.full-window) .route-controls label{display:none}
+ #explorer:is(:fullscreen,.full-window) .legend{font-size:.72rem}
+}
+.route-tag{top:3.5rem;left:.8rem;right:auto;max-width:55%}
+

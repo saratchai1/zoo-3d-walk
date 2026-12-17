@@ -1,73 +1,56 @@
-const DELTAS=[[1,0],[-1,0],[0,1],[0,-1]];
+const moves=[[1,0],[-1,0],[0,1],[0,-1]];
 const key=(x,z)=>x+","+z;
-
-export function createNavigation(data) {
-  const surfaces = Object.entries(data.zones).map(([id,zone]) => ({
-    id, cells:new Map(zone.rows.map(([x,z,h])=>[key(x,z),h/100])),...zone
-  }));
-  const byId=new Map(surfaces.map(zone=>[zone.id,zone]));
-  const portals=new Map();
-  for(const link of data.links){
-    const [a,b]=link.points;
-    portals.set(link.a+"/"+key(a[0],a[2]),[link.b,b]);
-    portals.set(link.b+"/"+key(b[0],b[2]),[link.a,a]);
-  }
-  function floor(x,z,height) {
-    const candidates=[];
-    for(const zone of surfaces){
-      const x0=Math.floor(x), z0=Math.floor(z);
-      let total=0, weight=0, minDistance=Infinity;
-      for(let i=0;i<2;i++) for(let j=0;j<2;j++){
-        const y=zone.cells.get(key(x0+i,z0+j));
-        if(y===undefined || Math.abs(y-height)>.7) continue;
-        const d=Math.hypot(x-x0-i,z-z0-j);
-        minDistance=Math.min(minDistance,d);
-        const w=1/Math.max(.05,d);
-        total+=w*y; weight+=w;
-      }
-      if(weight && minDistance<.9) candidates.push({y:total/weight,zone:zone.id});
+export function createNavigation(data){
+  const cells=new Map();
+  const surfaces=Object.entries(data.zones).map(([id,zone])=>{
+    for(const [x,z,h] of zone.rows){
+      cells.set(key(x,z),{x,z,y:h/100,zone:id});
     }
-    for(const link of data.links){
-      if(!link.virtual) continue;
-      const [a,b]=link.points;
-      const dx=b[0]-a[0],dz=b[2]-a[2];
-      const t=((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz);
-      if(t<0 || t>1) continue;
-      const y=a[1]+t*(b[1]-a[1]);
-      const distance=Math.hypot(x-a[0]-t*dx,z-a[2]-t*dz);
-      if(distance<=1.25 && Math.abs(y-height)<.75) candidates.push({y,bridge:true,zone:t<.5?link.a:link.b});
+    return {...zone,id};
+  });
+  const connected=(a,b)=>b && (a.zone==="africa")===(b.zone==="africa") && Math.abs(a.y-b.y)<=.45001;
+  function closest(x,z,y,zone){
+    let best,dist=Infinity;
+    for(const dx of [0,1]) for(const dz of [0,1]){
+      const p=cells.get(key(Math.floor(x)+dx,Math.floor(z)+dz));
+      if(!connected({zone,y},p)) continue;
+      const d=Math.hypot(x-p.x,z-p.z);
+      if(d<dist){best=p;dist=d;}
     }
-    return candidates.sort((a,b)=>Math.abs(a.y-height)-Math.abs(b.y-height))[0];
+    return dist<.79?best:null;
   }
-  function route(from, destination) {
-    const start=[from.zone,Math.round(from.x),Math.round(from.z)];
-    const field=byId.get(start[0]);
-    if(!field.cells.has(key(start[1],start[2]))) return null;
-    const goal=byId.get(destination).spawn;
-    const nodeKey=([id,x,z])=>id+"/"+key(x,z);
-    const queue=[start], previous=new Map([[nodeKey(start),null]]);
+  function floor(x,z,person){
+    const p=closest(x,z,person.y,person.zone);
+    if(!p) return null;
+    const previous=closest(person.x,person.z,person.y,person.zone);
+    if(previous && p.x!==previous.x && p.z!==previous.z){
+      const side=cells.get(key(p.x,previous.z)), other=cells.get(key(previous.x,p.z));
+      if(![side,other].some(mid=>connected(p,mid)&&connected(previous,mid))) return null;
+    }
+    return {zone:p.zone,y:p.y};
+  }
+  function route(from,destination){
+    const start=closest(from.x,from.z,from.y,from.zone);
+    const [x,,z]=data.zones[destination].spawn;
+    const end=cells.get(key(x,z));
+    if(!start||!end) return null;
+    const previous=new Map([[start,null]]),queue=[start];
     for(let i=0;i<queue.length;i++){
-      const current=queue[i], [id,x,z]=current;
-      const cells=byId.get(id).cells, currentKey=nodeKey(current);
-      if(id===destination&&x===goal[0]&&z===goal[2]){
+      const p=queue[i];
+      if(p===end){
         const path=[];
-        for(let step=current;step;step=previous.get(nodeKey(step))){
-          const [zone,sx,sz]=step;
-          path.push({x:sx,z:sz,y:byId.get(zone).cells.get(key(sx,sz)),zone});
-        }
+        for(let q=p;q;q=previous.get(q)) path.push(q);
         return path.reverse();
       }
-      const next=DELTAS.map(([dx,dz])=>[id,x+dx,z+dz]).filter(([,nx,nz])=>
-        Math.abs(cells.get(key(nx,nz))-cells.get(key(x,z)))<=.45);
-      const exit=portals.get(currentKey);
-      if(exit) next.push([exit[0],exit[1][0],exit[1][2]]);
-      for(const node of next){
-        const k=nodeKey(node);
-        if(previous.has(k)) continue;
-        previous.set(k,current); queue.push(node);
+      for(const [dx,dz] of moves){
+        const q=cells.get(key(p.x+dx,p.z+dz));
+        if(!connected(p,q)||previous.has(q)) continue;
+        previous.set(q,p);
+        queue.push(q);
       }
     }
     return null;
   }
-  return {floor,route,surfaces};
+  return {surfaces,route,floor};
 }
+

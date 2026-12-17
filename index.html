@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เดินสำรวจสวนสัตว์ 3D</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./walk.css?v=drone1">
+<link rel="stylesheet" href="./walk.css?v=tls3">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <body>
 <header><h1>เดินสำรวจสวนสัตว์ 3D</h1><a href="./survey.html">พิกัดและระดับรอยต่อ</a></header>
@@ -12,7 +12,7 @@
 <section id="stage" aria-label="ฉากสวนสัตว์สามมิติ">
 <div id="view"></div>
 <div class="tag" id="position">กำลังเตรียมฉาก</div>
-<div class="tag route-tag" id="route" hidden>ทางเชื่อมจำลอง</div>
+<div class="tag route-tag" id="route" hidden>ข้ามฝั่งด้วยปุ่มไปยังโซน</div>
 <div id="crosshair" aria-hidden="true">+</div>
 <div class="view-tools" aria-label="เครื่องมือมุมมอง 3D">
   <button id="fullscreen" type="button" aria-pressed="false" title="เต็มจอ (F)">
@@ -31,17 +31,19 @@
 </section>
 <aside>
 <h2>แผนที่โซน</h2>
-<canvas id="map" width="295" height="340" aria-label="แผนที่โซนและทางเชื่อม"></canvas>
-<div class="legend"><i></i> ทางเชื่อมจำลอง</div>
+<canvas id="map" width="295" height="340" aria-label="แผนที่สแกนและตำแหน่งผู้เดิน"></canvas>
+<div class="legend">สีเข้มแสดงแนวเดิน สีจางแสดงขอบเขตสแกน</div>
 <div class="route-controls">
 <label for="destination">เลือกจุดหมาย</label>
 <select id="destination"></select>
+<button id="jump">ไปยังโซน</button>
 <div class="actions"><button id="guide">เดินตามเส้นทาง</button><button id="stop" disabled>หยุด</button></div>
 </div>
 <p class="help">เดินด้วย WASD หรือปุ่มลูกศรบนจอ ลากฉากเพื่อหันมอง กด − เพื่อบินสูงขึ้น หรือกด T เพื่อดูทั้งโซนจากด้านบน ลากเพื่อเลื่อนภาพ กด 0 เพื่อกลับมาเดิน กด F เพื่อสลับเต็มจอ</p>
 <p class="help">ฉากโหลดโมเดลตามระยะจากตำแหน่งผู้เดิน</p>
 </aside>
 </main>
-<script type="module" src="./walk.js?v=drone1"></script>
+<script type="module" src="./walk.js?v=tls3"></script>
 </body></html>
+
 

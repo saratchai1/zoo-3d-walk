@@ -1,15 +1,18 @@
 import * as T from "three";
 import {makeZone,dispose} from "./models.js";
 import {zones} from "./zones.js";
-import {createNavigation} from "./navigation.js";
+import {createNavigation} from "./navigation.js?v=tls3";
 
 const $ = id => document.getElementById(id);
-const data = await fetch("./walk-data.json").then(r=>{
+const data = await fetch("./walk-data.json?v=tls3").then(r=>{
   if(!r.ok) throw new Error("เปิดข้อมูลทางเดินไม่สำเร็จ");
   return r.json();
 });
 const nav = createNavigation(data);
-const zoneById=new Map(zones.map(zone=>[zone.id,zone]));
+const zoneById=new Map(zones.map(zone=>[zone.id,{...zone}]));
+zoneById.get("elephant").name="ช้าง";
+zoneById.set("deer",{id:"deer",name:"เก้ง",color:"#ffac82"});
+const modelId=id=>id==="deer"?"elephant":id;
 const scene=new T.Scene();
 scene.background=new T.Color(0xb9d0c9);
 scene.fog=new T.FogExp2(0xb9d0c9,.0035);
@@ -39,52 +42,39 @@ const sun=new T.DirectionalLight(0xffefda,2.0);
 sun.position.set(-80,140,-90);
 scene.add(sun);
 
-const deck=new T.MeshStandardMaterial({color:0xb8782a,roughness:.88});
-const stripes=new T.LineBasicMaterial({color:0xffdf9a});
-for(const link of data.links.filter(entry=>entry.virtual)){
-  const [a,b]=link.points.map(p=>new T.Vector3(...p));
-  const normal=new T.Vector3(b.z-a.z,0,a.x-b.x).normalize().multiplyScalar(1.24);
-  const points=[a.clone().add(normal),a.clone().sub(normal),b.clone().add(normal),b.clone().sub(normal)];
-  const geom=new T.BufferGeometry().setFromPoints(points);
-  geom.setIndex([0,1,2,2,1,3]);
-  geom.computeVertexNormals();
-  const mesh=new T.Mesh(geom,deck);
-  mesh.material.side=T.DoubleSide;
-  mesh.position.y=.025;
-  scene.add(mesh);
-  const rails=[];
-  for(let t=0;t<1;t+=3/link.length){
-    const end=Math.min(t+1.5/link.length,1);
-    for(const sign of [-1,1]){
-      for(const fraction of [t,end]){
-        const point=a.clone().lerp(b,fraction).addScaledVector(normal,sign);
-        point.y+=.07;
-        rails.push(point);
-      }
-    }
-  }
-  scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(rails),stripes));
-}
+// Only render supplementary cells where a flat TLS sample supports the height.
+const patchMaterial=new T.MeshStandardMaterial({color:0x918775,roughness:1});
+const patchGeometry=new T.BoxGeometry(1.005,.12,1.005);
+const patches=new T.InstancedMesh(patchGeometry,patchMaterial,data.tls.length);
+const matrix=new T.Matrix4();
+data.tls.forEach(([x,z,h],i)=>patches.setMatrixAt(i,matrix.makeTranslation(x,h/100-.06,z)));
+scene.add(patches);
 
 const spawn=data.zones.buffalo.spawn;
-const person={x:spawn[0],y:spawn[1],z:spawn[2],zone:"buffalo",bridge:false};
+const person={x:spawn[0],y:spawn[1],z:spawn[2],zone:"buffalo"};
 let yaw=-Math.PI*.75,pitch=-.08;
 const states=new Map();
 for(const zone of zones){
   states.set(zone.id,{});
-  $("destination").add(new Option(zone.name,zone.id));
+
 }
-$("destination").value="elephant";
+for(const id of Object.keys(data.zones)){
+  $("destination").add(new Option(zoneById.get(id).name,id));
+}
+$("destination").value="deer";
 
 function stream(now) {
-  const nearby=zones.map(zone=>{
-    const [x0,z0,x1,z1]=data.zones[zone.id].bounds;
+  const current=modelId(person.zone);
+  const distances=new Map();
+  for(const [id,area] of Object.entries(data.zones)){
+    const [x0,z0,x1,z1]=area.bounds;
     const distance=Math.hypot(Math.max(x0-person.x,0,person.x-x1),Math.max(z0-person.z,0,person.z-z1));
-    return {zone,distance};
-  }).filter(({zone,distance})=>zone.id===person.zone ||
-    distance<=(states.get(zone.id).group || states.get(zone.id).request?60:36))
-    .sort((a,b)=>Number(b.zone.id===person.zone)-Number(a.zone.id===person.zone)||a.distance-b.distance);
-  const wanted=new Set(nearby.slice(0,2).map(o=>o.zone.id));
+    const model=modelId(id);
+    distances.set(model,Math.min(distances.get(model)??Infinity,distance));
+  }
+  const nearby=zones.filter(({id})=>id!==current && distances.get(id)<=(states.get(id).group?60:36))
+    .sort((a,b)=>distances.get(a.id)-distances.get(b.id));
+  const wanted=new Set([current,nearby[0]?.id]);
   for(const zone of zones){
     const state=states.get(zone.id);
     if(!wanted.has(zone.id)){
@@ -109,44 +99,54 @@ function stream(now) {
       if(state.request===request) state.request=null;
     });
   }
-  const active=[...states].filter(([,state])=>state.group).map(([id])=>zoneById.get(id).name);
-  const loading=[...states].filter(([,state])=>state.request).map(([id])=>zoneById.get(id).name);
+  const active=[...states].filter(([,state])=>state.group).map(([id])=>zones.find(zone=>zone.id===id).name);
+  const loading=[...states].filter(([,state])=>state.request).map(([id])=>zones.find(zone=>zone.id===id).name);
   $("status").textContent=loading.length?"กำลังโหลด "+loading.join(" · "):
-    states.get(person.zone).error?"โหลดฉากไม่สำเร็จ กำลังลองใหม่":
+    states.get(modelId(person.zone)).error?"โหลดฉากไม่สำเร็จ กำลังลองใหม่":
     active.length?"โหลดแล้ว "+active.join(" · "):"กำลังเตรียมโมเดล";
   $("stage").dataset.loaded=[...states].filter(([,state])=>state.group).map(([id])=>id).join(",");
 }
 
 const map=$("map"), ctx=map.getContext("2d");
-const scale=.81;
-const mx=x=>46+(x+40)*scale-27;
-const mz=z=>18+(z+40)*scale;
+const mx=x=>46+x*.76;
+const mz=z=>49+z*.78;
+const plan=document.createElement("canvas");
+plan.width=map.width;
+plan.height=map.height;
+const base=plan.getContext("2d");
+for(const zone of nav.surfaces){
+  base.fillStyle=zoneById.get(zone.id).color+"4d";
+  for(const [x,z] of data.footprints[zone.id]) base.fillRect(mx(x),mz(z),1.65,1.65);
+}
+for(const zone of nav.surfaces){
+  base.fillStyle=zoneById.get(zone.id).color;
+  for(const [x,z] of zone.rows) base.fillRect(mx(x),mz(z),1,1);
+}
+base.font="bold 13px system-ui";
+base.lineWidth=3;
+base.strokeStyle="#13251f";
+for(const zone of nav.surfaces){
+  const [x,,z]=zone.spawn;
+  const label=zoneById.get(zone.id).name;
+  base.strokeText(label,mx(x)+8,mz(z)-6);
+  base.fillStyle="#ffffff";
+  base.fillText(label,mx(x)+8,mz(z)-6);
+}
+base.fillText("N ↑",255,22);
 function drawMap(){
   ctx.clearRect(0,0,map.width,map.height);
-  for(const zone of nav.surfaces){
-    ctx.fillStyle=zoneById.get(zone.id).color+"65";
-    for(const [x,z] of zone.rows) ctx.fillRect(mx(x),mz(z),1.5,1.5);
-  }
-  ctx.lineWidth=1.7;
-  ctx.strokeStyle="#ffd487";
-  ctx.setLineDash([4,4]);
-  for(const link of data.links){
-    const [a,b]=link.points;
-    ctx.beginPath();ctx.moveTo(mx(a[0]),mz(a[2]));ctx.lineTo(mx(b[0]),mz(b[2]));ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  ctx.font="12px system-ui";
-  for(const zone of zones){
-    const [x,,z]=data.zones[zone.id].spawn;
-    ctx.fillStyle=zone.color;
-    ctx.fillText(zone.name,mx(x)+9,mz(z)-4);
-  }
-  ctx.fillStyle="#fff";
-  ctx.beginPath();ctx.arc(mx(person.x),mz(person.z),4,0,Math.PI*2);ctx.fill();
+  ctx.drawImage(plan,0,0);
   ctx.strokeStyle="#fff";
+  ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(mx(person.x),mz(person.z));
-  ctx.lineTo(mx(person.x)-10*Math.sin(yaw),mz(person.z)-10*Math.cos(yaw));ctx.stroke();
-  ctx.fillText("N ↑",256,23);
+  for(const p of path) ctx.lineTo(mx(p.x),mz(p.z));
+  ctx.stroke();
+  ctx.beginPath();ctx.arc(mx(person.x),mz(person.z),4,0,Math.PI*2);
+  ctx.fillStyle="white";ctx.fill();
+  ctx.strokeStyle="#182e24";ctx.stroke();
+  ctx.beginPath();ctx.moveTo(mx(person.x),mz(person.z));
+  ctx.lineTo(mx(person.x)-11*Math.sin(yaw),mz(person.z)-11*Math.cos(yaw));
+  ctx.strokeStyle="#fff";ctx.stroke();
 }
 
 const pressed=new Set();
@@ -192,7 +192,7 @@ function updateCamera(dt){
   if(Math.abs(target-flight)<.002) flight=target;
   const overhead=T.MathUtils.smoothstep(flight,0,3);
   const overview=T.MathUtils.smoothstep(flight,4,8);
-  const group=states.get(person.zone).group;
+  const group=states.get(modelId(person.zone)).group;
   let centerX=person.x,centerZ=person.z,fit=135;
   if(overview>0 && group){
     const box=group.userData.bounds??=new T.Box3().setFromObject(group);
@@ -247,16 +247,41 @@ function halt(){
   $("stop").disabled=true;
 }
 $("stop").onclick=()=>{halt();renderer.domElement.focus({preventScroll:true});};
+function updateActions(){
+  const destination=$("destination").value;
+  const crossing=!data.reachable[person.zone].includes(destination);
+  $("guide").disabled=crossing;
+  $("route").textContent=person.zone==="africa"||destination==="africa"?"ข้ามฝั่งด้วยปุ่มไปยังโซน":"ช่วงนี้ใช้ปุ่มไปยังโซน";
+  $("route").hidden=!crossing;
+}
+$("destination").onchange=updateActions;
+$("jump").onclick=()=>{
+  halt();
+  const zone=$("destination").value;
+  const [x,y,z]=data.zones[zone].spawn;
+  Object.assign(person,{x,y,z,zone});
+  height=y+1.65;
+  pan.set(0,0);
+  yaw=-Math.PI*.75;
+  pitch=-.08;
+  updateActions();
+  stream(performance.now());
+  drawMap();
+  surface.focus({preventScroll:true});
+};
 $("guide").onclick=()=>{
-  if(person.bridge) {
-    $("status").textContent="เดินให้ถึงปลายทางเชื่อมก่อนเลือกเส้นทางใหม่";
-    return;
-  }
   goal=$("destination").value;
   path=nav.route(person,goal)??[];
   $("stop").disabled=!path.length;
-  if(path.length) renderer.domElement.focus({preventScroll:true});
+  if(!path.length){
+    $("route").textContent="เส้นทางขาดช่วง ใช้ปุ่มไปยังโซน";
+    $("route").hidden=false;
+    return;
+  }
+  setLevel(0);
+  surface.focus({preventScroll:true});
 };
+updateActions();
 window.addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
   if(k==="escape"){
@@ -334,13 +359,13 @@ surface.onpointermove=e=>{
   pitch=T.MathUtils.clamp(pitch-(next[1]-previous[1])*sensitivity*.8,-1.05,1.05);
 };
 function navigate(dt) {
-  if(!states.get(person.zone).group && !person.bridge) return;
+  if(!states.get(modelId(person.zone)).group) return;
   if(path.length){
     const point=path[0], dx=point.x-person.x,dz=point.z-person.z;
     const length=Math.hypot(dx,dz);
     const step=dt*8;
     if(length<=step){
-      Object.assign(person,point,{bridge:false});
+      Object.assign(person,point);
       path.shift();
       if(!path.length) halt();
       return;
@@ -351,7 +376,7 @@ function navigate(dt) {
     const fraction=step/length;
     person.x+=dx*fraction;person.z+=dz*fraction;
     person.y+=(point.y-person.y)*fraction;
-    if(length>2||person.bridge) person.bridge=true;
+
     return;
   }
   const f=Number(pressed.has("w")||pressed.has("arrowup"))-Number(pressed.has("s")||pressed.has("arrowdown"));
@@ -360,8 +385,8 @@ function navigate(dt) {
   const step=dt*(pressed.has("shift")?7:3.7)/Math.hypot(f,r);
   const x=person.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*step;
   const z=person.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*step;
-  const hit=nav.floor(x,z,person.y);
-  if(hit) Object.assign(person,{x,z,y:hit.y,zone:hit.zone,bridge:hit.bridge??false});
+  const hit=nav.floor(x,z,person);
+  if(hit) Object.assign(person,{x,z,y:hit.y,zone:hit.zone});
 }
 
 let last=performance.now(), lastStream=-1000, height=person.y+1.65;
@@ -373,7 +398,7 @@ function frame(now){
     stream(now);drawMap();lastStream=now;
     $("position").textContent=zoneById.get(person.zone).name+" · ระดับ "+person.y.toFixed(2)+" ม.";
     $("stage").dataset.zone=person.zone;
-    $("route").hidden=!person.bridge;
+    if($("stage").dataset.lastZone!==person.zone){updateActions();$("stage").dataset.lastZone=person.zone;}
     if(goal) $("stop").disabled=false;
   }
   height=T.MathUtils.lerp(height,person.y+1.65,Math.min(1,dt*12));
@@ -381,4 +406,5 @@ function frame(now){
   renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
+
 
