@@ -60,3 +60,11 @@ body.full-window{overflow:hidden}
   #explorer:is(:fullscreen,.full-window) aside{padding:.6rem;gap:.4rem}
   #explorer:is(:fullscreen,.full-window) .help{display:none}
 }
+
+#drone{font-size:.9rem;background:#214737;border-color:#c4e982;font-weight:650}
+#drone[aria-pressed=true]{background:#d5edb0;color:#17301e}
+@media(max-height:480px){
+  .view-tools{top:3rem;gap:.2rem}
+  .view-tools button{min-height:36px}
+  #status{font-size:.72rem;max-width:45%}
+}

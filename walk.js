@@ -155,19 +155,62 @@ const pointers=new Map();
 const explorer=$("explorer");
 const fullscreenButton=$("fullscreen");
 const zoomIn=$("zoom-in"),zoomOut=$("zoom-out"),zoomReset=$("zoom-reset");
-const zoomStep=1.2,minZoom=.65,maxZoom=4;
+const zoomStep=1.2;
+const drone=$("drone");
+let level=0,flight=0;
+const pan=new T.Vector2();
+const halfAngle=Math.tan(T.MathUtils.degToRad(camera.fov/2));
 
-function zoomBy(factor) {
-  camera.zoom=T.MathUtils.clamp(camera.zoom*factor,minZoom,maxZoom);
+function setLevel(value){
+  level=T.MathUtils.clamp(value,-Math.log(4)/Math.log(zoomStep),8);
+  if(Math.abs(level)<.001) level=0;
+  if(level<=0) pan.set(0,0);
+  camera.zoom=level<0?Math.pow(zoomStep,-level):1;
   camera.updateProjectionMatrix();
-  zoomIn.disabled=camera.zoom>=maxZoom;
-  zoomOut.disabled=camera.zoom<=minZoom;
-  zoomReset.textContent=Math.round(camera.zoom*100)+"%";
+  zoomIn.disabled=camera.zoom>=3.9999;
+  zoomOut.disabled=level>=8;
+  drone.textContent=level>0?"กลับมาเดิน":"มุมโดรน";
+  drone.setAttribute("aria-pressed",String(level>0));
+  zoomReset.textContent=level>0?"กลับพื้น":Math.round(camera.zoom*100)+"%";
+  $("crosshair").hidden=level>0;
 }
+function zoomBy(factor){
+  setLevel(level-Math.log(factor)/Math.log(zoomStep));
+}
+function toggleDrone(){
+  pan.set(0,0);
+  setLevel(level>0?0:8);
+}
+drone.onclick=toggleDrone;
 zoomIn.onclick=()=>zoomBy(zoomStep);
 zoomOut.onclick=()=>zoomBy(1/zoomStep);
-zoomReset.onclick=()=>zoomBy(1/camera.zoom);
+zoomReset.onclick=()=>setLevel(0);
 
+function updateCamera(dt){
+  const target=Math.max(0,level);
+  flight+=(target-flight)*(1-Math.exp(-dt*9));
+  if(Math.abs(target-flight)<.002) flight=target;
+  const overhead=T.MathUtils.smoothstep(flight,0,3);
+  const overview=T.MathUtils.smoothstep(flight,4,8);
+  const group=states.get(person.zone).group;
+  let centerX=person.x,centerZ=person.z,fit=135;
+  if(overview>0 && group){
+    const box=group.userData.bounds??=new T.Box3().setFromObject(group);
+    centerX=(box.min.x+box.max.x)/2;
+    centerZ=(box.min.z+box.max.z)/2;
+    const span=Math.max(box.max.z-box.min.z,(box.max.x-box.min.x)/camera.aspect);
+    fit=Math.max(110,box.max.y-height+span*.60/halfAngle);
+  }
+  const lift=flight<=4?4*flight+2*flight*flight:T.MathUtils.lerp(48,fit,overview);
+  const x=T.MathUtils.lerp(person.x,centerX,overview)+pan.x*overhead;
+  const z=T.MathUtils.lerp(person.z,centerZ,overview)+pan.y*overhead;
+  camera.position.set(x,height+lift,z);
+  camera.rotation.set(T.MathUtils.lerp(pitch,-Math.PI/2,overhead),
+    Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-overhead),0,"YXZ");
+  camera.far=Math.max(650,lift+500);
+  camera.updateProjectionMatrix();
+  scene.fog.density=.0035*(1-overhead);
+}
 function updateFullscreenButton(){
   const active=document.fullscreenElement===explorer || explorer.classList.contains("full-window");
   const label=active?"ออกจากเต็มจอ":"เต็มจอ";
@@ -222,6 +265,7 @@ window.addEventListener("keydown",e=>{
     return;
   }
   if(e.ctrlKey||e.altKey||e.metaKey||/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)||e.target.isContentEditable) return;
+  if(k==="t"){if(!e.repeat) toggleDrone();return;}
   if(k==="f"){
     e.preventDefault();
     if(!e.repeat) toggleFullscreen();
@@ -229,12 +273,12 @@ window.addEventListener("keydown",e=>{
   }
   if(["+","=","-","0"].includes(k)){
     e.preventDefault();
-    if(k==="0") setZoom(1);
+    if(k==="0") setLevel(0);
     else zoomBy(k==="-"?1/zoomStep:zoomStep);
     return;
   }
   if(!["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"].includes(k)||
-      /^(SELECT|BUTTON|INPUT)$/.test(e.target.tagName)) return;
+      /^(SELECT|INPUT)$/.test(e.target.tagName)) return;
   e.preventDefault();
   halt();
   pressed.add(k);
@@ -252,11 +296,6 @@ for(const button of document.querySelectorAll("[data-key]")){
 const surface=renderer.domElement;
 surface.tabIndex=0;
 surface.setAttribute("aria-label","มุมมองสามมิติ ลากเพื่อหันมอง");
-surface.addEventListener("wheel",e=>{
-  e.preventDefault();
-  const factor=e.deltaMode===1?16:e.deltaMode===2?surface.clientHeight:1;
-  zoomBy(Math.exp(-T.MathUtils.clamp(e.deltaY*factor,-160,160)*.002));
-},{passive:false});
 surface.addEventListener("wheel",e=>{
   e.preventDefault();
   const unit=e.deltaMode===1?16:e.deltaMode===2?surface.clientHeight:1;
@@ -284,6 +323,12 @@ surface.onpointermove=e=>{
     return;
   }
   if(pointers.size!==1) return;
+  if(level>=3){
+    const units=2*halfAngle*Math.max(1,camera.position.y-person.y)/surface.clientHeight;
+    pan.x=T.MathUtils.clamp(pan.x-(next[0]-previous[0])*units,-110,110);
+    pan.y=T.MathUtils.clamp(pan.y-(next[1]-previous[1])*units,-160,160);
+    return;
+  }
   const sensitivity=.005/Math.max(1,camera.zoom);
   yaw-=(next[0]-previous[0])*sensitivity;
   pitch=T.MathUtils.clamp(pitch-(next[1]-previous[1])*sensitivity*.8,-1.05,1.05);
@@ -332,8 +377,7 @@ function frame(now){
     if(goal) $("stop").disabled=false;
   }
   height=T.MathUtils.lerp(height,person.y+1.65,Math.min(1,dt*12));
-  camera.position.set(person.x,height,person.z);
-  camera.rotation.set(pitch,yaw,0,"YXZ");
+  updateCamera(dt);
   renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
