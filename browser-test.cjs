@@ -91,6 +91,32 @@ async function test(channel, width, height) {
     await click("fullscreen", "home", "present");
     await p.waitForTimeout(2500);
     await shot("demo");
+    await click("play", "sound");
+    assert(await p.locator("#score").evaluate((audio) => audio.muted));
+    await click("sound");
+    for (let index = 0; index < 10; index++) {
+      await p.locator("#timeline").evaluate(
+        (el, seconds) => {
+          el.value = seconds;
+          el.dispatchEvent(new Event("input"));
+        },
+        index * 7.5 + 3,
+      );
+      assert.equal(
+        await p.locator("#number").innerText(),
+        String(index + 1).padStart(2, "0"),
+      );
+      await p.waitForTimeout(180);
+      assert.equal(await p.isVisible("#overview"), index % 2 === 0);
+    }
+    await p.locator("#timeline").evaluate((el) => {
+      el.value = 74.7;
+      el.dispatchEvent(new Event("input"));
+    });
+    await click("play");
+    await p.waitForFunction(
+      () => document.querySelector("#number").textContent === "01",
+    );
     await click("stop");
     assert.equal(errors.length, 0, JSON.stringify(errors));
     await p.goto(url + "survey.html");

@@ -84,6 +84,7 @@ export function habitat(scene) {
     for (const key of spots) {
       const [x, y, z] = data.zones[key].spawn;
       const a = animal(key);
+      a.name = "actor-" + key;
       const [dx, dz] = {
         buffalo: [3, 4],
         elephant: [5, 5],

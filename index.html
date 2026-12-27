@@ -10,9 +10,13 @@
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.js" } }
   </script>
+  <link rel="stylesheet" href="cinema.css" />
   <body>
     <main id="explorer" class="intro">
-      <div id="stage"><div id="view"></div></div>
+      <div id="stage">
+        <div id="view"></div>
+        <canvas id="dissolve" hidden></canvas>
+      </div>
       <header>
         <button id="home" aria-label="หน้าแรก">
           <svg
@@ -106,6 +110,72 @@
           </button>
         </nav>
       </footer>
+
+      <section id="cinema" aria-label="นำเสนอแบบภาพยนตร์">
+        <audio id="score" loop preload="none" src="./score.mp3"></audio>
+        <div class="titleline">
+          <span id="number"></span><strong id="heading"></strong>
+        </div>
+        <div id="mode">
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          >
+            <path
+              class="overviewIcon"
+              d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"
+            />
+            <path
+              class="walkIcon"
+              d="M4 13l2-5 6-2 3 5 5 2M12 6l-2 8 5 3 2 6M10 14l-2 5-5 3M15 3a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0"
+            /></svg
+          ><span id="kind"></span>
+        </div>
+        <canvas
+          id="overview"
+          width="295"
+          height="340"
+          aria-label="แผนที่จุดชม"
+        ></canvas>
+        <div class="callout" id="target"></div>
+        <div class="callout" id="detail"></div>
+        <div id="subtitle"></div>
+        <div class="transport">
+          <button id="play" aria-label="พักการนำเสนอ">Ⅱ</button>
+          <input
+            id="timeline"
+            type="range"
+            min="0"
+            max="75"
+            value="0"
+            step="0.05"
+            aria-label="เวลาในทัวร์ (วินาที)"
+          />
+          <button
+            id="sound"
+            aria-label="ดนตรี"
+            aria-pressed="true"
+            title="ปิดดนตรี"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path d="M3 9h4l6-5v16l-6-5H3z" />
+              <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+              <path class="muted" d="M16 9l6 6m0-6l-6 6" />
+            </svg>
+          </button>
+        </div>
+      </section>
       <button id="stop" class="gold" disabled>Ⅱ &nbsp; หยุดทัวร์</button>
       <div id="status" role="status">กำลังเตรียมฉาก…</div>
     </main>

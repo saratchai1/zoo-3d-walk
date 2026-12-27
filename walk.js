@@ -1,3 +1,4 @@
+import { makeCinema } from "./cinema.js";
 import { habitat, water } from "./habitat.js";
 import { loadFile } from "./models.js";
 import * as T from "three";
@@ -538,6 +539,21 @@ map.onclick = (e) => {
   }
 };
 const itinerary = ["buffalo", "deer", "elephant", "crane", "africa"];
+
+const cinema = makeCinema({
+  camera,
+  scene,
+  art,
+  person,
+  data,
+  nav,
+  visit,
+  setLevel,
+  map,
+  facts,
+  states,
+  modelId,
+});
 function tour(present) {
   halt();
   auto = true;
@@ -546,13 +562,15 @@ function tour(present) {
   if (present) {
     decorate(true);
     explorer.classList.add("show");
+    $("dissolve").hidden = false;
+    cinema.start();
     if (
       !document.fullscreenElement &&
       !explorer.classList.contains("full-window")
     )
       toggleFullscreen();
   }
-  visit(itinerary[0], true);
+  if (!present) visit(itinerary[0], true);
 }
 $("present").onclick = () => tour(true);
 $("tour").onclick = () => tour(false);
@@ -560,6 +578,11 @@ zoomIn.onclick = () => zoomBy(zoomStep);
 zoomOut.onclick = () => zoomBy(1 / zoomStep);
 zoomReset.onclick = $("walk").onclick;
 function updateCamera(dt) {
+  if (cinema.active) {
+    if (cinema.running) time += dt;
+    cinema.update(dt);
+    return;
+  }
   if (ready && (!paused || !intro)) time += dt;
   camera.far = 3200;
   if (intro) {
@@ -675,6 +698,17 @@ async function toggleFullscreen() {
 fullscreenButton.onclick = toggleFullscreen;
 document.addEventListener("fullscreenchange", updateFullscreenButton);
 function halt() {
+  if (cinema.active) {
+    cinema.stop();
+    if (
+      document.fullscreenElement === explorer ||
+      explorer.classList.contains("full-window")
+    )
+      toggleFullscreen();
+    $("dissolve").hidden = true;
+    transition = null;
+    flight = level;
+  }
   path = [];
   goal = "";
   auto = false;
@@ -720,7 +754,6 @@ window.addEventListener("keydown", (e) => {
   if (k === "escape") {
     halt();
     if (explorer.classList.contains("full-window")) setFullWindow(false);
-    else halt();
     return;
   }
   if (
@@ -731,6 +764,13 @@ window.addEventListener("keydown", (e) => {
     e.target.isContentEditable
   )
     return;
+  if (cinema.active && k !== "f") {
+    if (k === " " && e.target.tagName !== "BUTTON") {
+      e.preventDefault();
+      $("play").click();
+    }
+    return;
+  }
   if (intro && k !== "f") return;
   if (k === "v") {
     if (!e.repeat) showSite();
@@ -909,7 +949,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.12, (now - last) / 1000);
   last = now;
-  navigate(dt);
+  if (!cinema.active) navigate(dt);
   if (now - lastStream > 230) {
     stream(now);
     drawMap();
@@ -953,6 +993,7 @@ function frame(now) {
   drawPins();
   art.update(time, camera);
   renderer.render(scene, camera);
+  if (cinema.active) cinema.afterRender(renderer.domElement);
 }
 if (new URLSearchParams(location.search).get("view") === "all") {
   showSite();
