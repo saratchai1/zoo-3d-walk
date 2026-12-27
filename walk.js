@@ -1,268 +1,668 @@
+import { habitat, water } from "./habitat.js";
+import { loadFile } from "./models.js";
 import * as T from "three";
-import {makeZone,dispose} from "./models.js";
-import {zones} from "./zones.js";
-import {createNavigation} from "./navigation.js?v=tls3";
+import { makeZone, dispose } from "./models.js";
+import { zones } from "./zones.js";
+import { createNavigation } from "./navigation.js?v=tls3";
 
-const $ = id => document.getElementById(id);
-const data = await fetch("./walk-data.json?v=tls3").then(r=>{
-  if(!r.ok) throw new Error("เปิดข้อมูลทางเดินไม่สำเร็จ");
+const $ = (id) => document.getElementById(id);
+const data = await fetch("./walk-data.json?v=tls3").then((r) => {
+  if (!r.ok) throw new Error("เปิดข้อมูลทางเดินไม่สำเร็จ");
   return r.json();
 });
 const nav = createNavigation(data);
-const zoneById=new Map(zones.map(zone=>[zone.id,{...zone}]));
-zoneById.get("elephant").name="ช้าง";
-zoneById.set("deer",{id:"deer",name:"เก้ง",color:"#ffac82"});
-const modelId=id=>id==="deer"?"elephant":id;
-const scene=new T.Scene();
-scene.background=new T.Color(0xb9d0c9);
-scene.fog=new T.FogExp2(0xb9d0c9,.0035);
-const camera=new T.PerspectiveCamera(65,1,.08,650);
-camera.rotation.order="YXZ";
+const zoneById = new Map(zones.map((zone) => [zone.id, { ...zone }]));
+zoneById.get("elephant").name = "ช้าง";
+zoneById.set("deer", { id: "deer", name: "เก้ง", color: "#ffac82" });
+const modelId = (id) => (id === "deer" ? "elephant" : id);
+const scene = new T.Scene();
+scene.background = new T.Color(0xb9d0c9);
+scene.fog = new T.FogExp2(0xb9d0c9, 0.0035);
+const camera = new T.PerspectiveCamera(65, 1, 0.08, 650);
+camera.rotation.order = "YXZ";
 let renderer;
 try {
-  renderer=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-} catch(error) {
-  $("status").textContent="เบราว์เซอร์ไม่สามารถเปิด WebGL ได้";
+  renderer = new T.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+} catch (error) {
+  $("status").textContent = "เบราว์เซอร์ไม่สามารถเปิด WebGL ได้";
   throw error;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.outputColorSpace=T.SRGBColorSpace;
-renderer.toneMapping=T.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.23;
+renderer.setPixelRatio(
+  Math.min(
+    devicePixelRatio,
+    matchMedia("(max-width:1000px)").matches ? 1.25 : 1.5,
+  ),
+);
+renderer.outputColorSpace = T.SRGBColorSpace;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
 $("view").append(renderer.domElement);
-new ResizeObserver(()=>{
-  const {clientWidth:w,clientHeight:h}=$("view");
-  if(!w||!h) return;
-  camera.aspect=w/h;
+new ResizeObserver(() => {
+  const { clientWidth: w, clientHeight: h } = $("view");
+  if (!w || !h) return;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(w,h,false);
+  renderer.setSize(w, h, false);
 }).observe($("view"));
-scene.add(new T.HemisphereLight(0xdfeff7,0x877a5c,2.0));
-const sun=new T.DirectionalLight(0xffefda,2.0);
-sun.position.set(-80,140,-90);
-scene.add(sun);
+scene.add(new T.HemisphereLight(0xdff4ff, 0x978465, 1.7));
+const sun = new T.DirectionalLight(0xffe5b7, 3.25);
+sun.position.set(-80, 140, -90);
+
+scene.add(sun, sun.target);
+const art = habitat(scene),
+  mobile = matchMedia("(max-width:1000px)").matches;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+sun.castShadow = true;
+sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
+Object.assign(sun.shadow.camera, {
+  left: -64,
+  right: 64,
+  top: 64,
+  bottom: -64,
+  far: 360,
+});
+sun.shadow.bias = -0.00025;
+sun.shadow.normalBias = 0.045;
+function light(x, z) {
+  sun.target.position.set(x, 0, z);
+  sun.position.set(x - 86, 110, z - 65);
+  renderer.shadowMap.needsUpdate = true;
+}
+light(52, 0);
+const illustrated = new Set();
+let intro = true,
+  paused = false,
+  local = false,
+  auto = false,
+  elapsed = 0,
+  chapter = 0,
+  time = 0,
+  transition,
+  ready = false;
+const facts = {
+  buffalo: [
+    "ควายน้ำมักลงแช่ปลัก จึงมักเห็นโคลนติดอยู่ตามตัว",
+    "https://animaldiversity.org/accounts/Bubalus_bubalis/",
+  ],
+  elephant: [
+    "ปลายงวงช่วยให้ช้างหยิบจับสิ่งของได้",
+    "https://animals.sandiegozoo.org/animals/elephant",
+  ],
+  deer: [
+    "เมื่อพบผู้ล่า เก้งแดงอาจส่งเสียงคล้ายสุนัขเห่า",
+    "https://animaldiversity.org/accounts/Muntiacus_muntjak/",
+  ],
+  crane: [
+    "นกกระเรียนทั้งวัยเด็กและโตเต็มวัยเต้นด้วยการก้มและกระโดด",
+    "https://animals.sandiegozoo.org/animals/crane",
+  ],
+  africa: [
+    "ยีราฟใช้คอยาวเอื้อมกินใบอ่อนบนกิ่งสูง • ตัวอย่างสัตว์แอฟริกา",
+    "https://animals.sandiegozoo.org/animals/giraffe",
+  ],
+};
+function decorate(on) {
+  art.group.visible = on;
+  $("decor").textContent = on ? "ภาพจำลอง" : "As-Built";
+  $("decor").setAttribute("aria-pressed", on);
+  for (const state of states.values())
+    state.group?.traverse((m) => {
+      if (m.userData.original)
+        m.material = on ? m.userData.pretty : m.userData.original;
+    });
+  renderer.shadowMap.enabled = on;
+  renderer.shadowMap.needsUpdate = true;
+}
+$("decor").onclick = () => decorate(!art.group.visible);
+renderer.domElement.addEventListener("webglcontextlost", fail);
 
 // Only render supplementary cells where a flat TLS sample supports the height.
-const patchMaterial=new T.MeshStandardMaterial({color:0x918775,roughness:1});
-const patchGeometry=new T.BoxGeometry(1.005,.12,1.005);
-const patches=new T.InstancedMesh(patchGeometry,patchMaterial,data.tls.length);
-const matrix=new T.Matrix4();
-data.tls.forEach(([x,z,h],i)=>patches.setMatrixAt(i,matrix.makeTranslation(x,h/100-.06,z)));
+const patchMaterial = new T.MeshStandardMaterial({
+  color: 0x918775,
+  roughness: 1,
+});
+const patchGeometry = new T.BoxGeometry(1.005, 0.12, 1.005);
+const patches = new T.InstancedMesh(
+  patchGeometry,
+  patchMaterial,
+  data.tls.length,
+);
+const matrix = new T.Matrix4();
+data.tls.forEach(([x, z, h], i) =>
+  patches.setMatrixAt(i, matrix.makeTranslation(x, h / 100 - 0.06, z)),
+);
 scene.add(patches);
 
-const spawn=data.zones.buffalo.spawn;
-const person={x:spawn[0],y:spawn[1],z:spawn[2],zone:"buffalo"};
-let yaw=-Math.PI*.75,pitch=-.08;
-const states=new Map();
-for(const zone of zones){
-  states.set(zone.id,{});
-
+const spawn = data.zones.buffalo.spawn;
+const person = { x: spawn[0], y: spawn[1], z: spawn[2], zone: "buffalo" };
+let yaw = -Math.PI * 0.75,
+  pitch = -0.08;
+const states = new Map();
+for (const zone of zones) {
+  states.set(zone.id, {});
 }
-for(const id of Object.keys(data.zones)){
-  $("destination").add(new Option(zoneById.get(id).name,id));
+for (const id of Object.keys(data.zones)) {
+  $("destination").add(new Option(zoneById.get(id).name, id));
 }
-$("destination").value="deer";
+$("destination").value = "deer";
 
 function stream(now) {
-  const current=modelId(person.zone);
-  const distances=new Map();
-  for(const [id,area] of Object.entries(data.zones)){
-    const [x0,z0,x1,z1]=area.bounds;
-    const distance=Math.hypot(Math.max(x0-person.x,0,person.x-x1),Math.max(z0-person.z,0,person.z-z1));
-    const model=modelId(id);
-    distances.set(model,Math.min(distances.get(model)??Infinity,distance));
+  const current = modelId(person.zone);
+  const distances = new Map();
+  for (const [id, area] of Object.entries(data.zones)) {
+    const [x0, z0, x1, z1] = area.bounds;
+    const distance = Math.hypot(
+      Math.max(x0 - person.x, 0, person.x - x1),
+      Math.max(z0 - person.z, 0, person.z - z1),
+    );
+    const model = modelId(id);
+    distances.set(model, Math.min(distances.get(model) ?? Infinity, distance));
   }
-  const nearby=zones.filter(({id})=>id!==current && distances.get(id)<=(states.get(id).group?60:36))
-    .sort((a,b)=>distances.get(a.id)-distances.get(b.id));
-  const wanted=level>=3 || flight>=3 ? new Set(zones.map(z=>z.id)) : new Set([current,nearby[0]?.id]);
-  let pending=[...states.values()].filter(s=>s.request).length;
-  for(const zone of zones){
-    const state=states.get(zone.id);
-    if(!wanted.has(zone.id)){
-      if(state.request){state.request.abort();state.request=null;}
-      if(state.group){scene.remove(state.group);dispose(state.group);state.group=null;}
+  const nearby = zones
+    .filter(
+      ({ id }) =>
+        id !== current && distances.get(id) <= (states.get(id).group ? 60 : 36),
+    )
+    .sort((a, b) => distances.get(a.id) - distances.get(b.id));
+  const wanted =
+    intro && time < 6
+      ? new Set(["buffalo"])
+      : intro || level >= 3 || flight >= 3 || auto || transition
+        ? new Set(zones.map((z) => z.id))
+        : new Set([current, nearby[0]?.id]);
+  let pending = [...states.values()].filter((s) => s.request).length;
+  for (const zone of [...zones].sort(
+    (a, b) => Number(b.id === current) - Number(a.id === current),
+  )) {
+    const state = states.get(zone.id);
+    if (!wanted.has(zone.id)) {
+      if (state.request) {
+        state.request.abort();
+        state.request = null;
+      }
+      if (state.group) {
+        scene.remove(state.group);
+        dispose(state.group);
+        state.group = null;
+      }
       continue;
     }
-    if(pending>=2||state.group||state.request||(state.retry??0)>now) continue;
-    const request=new AbortController();
+    if (
+      pending >= 2 ||
+      state.group ||
+      state.request ||
+      (state.retry ?? 0) > now
+    )
+      continue;
+    const request = new AbortController();
     pending++;
-    state.request=request;
-    makeZone(zone,request.signal).then(group=>{
-      if(state.request!==request){dispose(group);return;}
-      state.group=group;
-      state.error=false;
-      scene.add(group);
-    }).catch(error=>{
-      if(request.signal.aborted) return;
-      console.error(error);
-      state.error=true;
-      state.retry=performance.now()+5000;
-    }).finally(()=>{
-      if(state.request===request) state.request=null;
-    });
+    state.request = request;
+    makeZone(zone, request.signal)
+      .then((group) => {
+        if (state.request !== request) {
+          dispose(group);
+          return;
+        }
+        state.group = group;
+        state.error = false;
+
+        group.traverse((m) => {
+          if (!m.isMesh) return;
+          m.castShadow = m.receiveShadow = true;
+          if (m.material.map)
+            m.material.map.anisotropy = Math.min(
+              4,
+              renderer.capabilities.getMaxAnisotropy(),
+            );
+          if (m.material.color?.getHex() !== 0x456c64) return;
+          const mat = m.material.clone();
+          water(mat);
+
+          m.userData.original = m.material;
+          m.userData.pretty = mat;
+          if (art.group.visible) m.material = mat;
+        });
+        scene.add(group);
+        renderer.shadowMap.needsUpdate = true;
+        if (!illustrated.has(zone.id)) {
+          illustrated.add(zone.id);
+          art.populate(zone.id, group, data);
+          if (!ready) {
+            ready = true;
+            clearTimeout(timeoutId);
+            loadFile("africa/trees_lib.glb")
+              .then(art.forest)
+              .catch(console.warn);
+          }
+        }
+      })
+      .catch((error) => {
+        if (request.signal.aborted) return;
+        console.error(error);
+        state.error = true;
+        state.retry = performance.now() + 5000;
+      })
+      .finally(() => {
+        if (state.request === request) state.request = null;
+      });
   }
-  const active=[...states].filter(([,state])=>state.group).map(([id])=>zones.find(zone=>zone.id===id).name);
-  const loading=[...states].filter(([,state])=>state.request).map(([id])=>zones.find(zone=>zone.id===id).name);
-  $("status").textContent=loading.length?"กำลังโหลด "+loading.join(" · "):
-    [...wanted].some(id=>states.get(id)?.error)?"โหลดบางโซนไม่สำเร็จ กำลังลองใหม่":
-    active.length?"โหลดแล้ว "+active.join(" · "):"กำลังเตรียมโมเดล";
-  $("stage").dataset.loaded=[...states].filter(([,state])=>state.group).map(([id])=>id).join(",");
+
+  $("status").textContent = [...wanted].some((id) => states.get(id)?.error)
+    ? "โหลดบางโซนไม่สำเร็จ กำลังลองใหม่"
+    : !ready
+      ? "กำลังเปิดฉาก 3D…"
+      : states.get(current).request
+        ? "กำลังโหลด " + zoneById.get(current).name
+        : "";
+
+  $("stage").dataset.loaded = [...states]
+    .filter(([, state]) => state.group)
+    .map(([id]) => id)
+    .join(",");
 }
 
-const map=$("map"), ctx=map.getContext("2d");
-const mx=x=>46+x*.76;
-const mz=z=>49+z*.78;
-const plan=document.createElement("canvas");
-plan.width=map.width;
-plan.height=map.height;
-const base=plan.getContext("2d");
-for(const zone of nav.surfaces){
-  base.fillStyle=zoneById.get(zone.id).color+"4d";
-  for(const [x,z] of data.footprints[zone.id]) base.fillRect(mx(x),mz(z),1.65,1.65);
+const map = $("map"),
+  ctx = map.getContext("2d");
+const mx = (x) => 46 + x * 0.76;
+const mz = (z) => 49 + z * 0.78;
+const plan = document.createElement("canvas");
+plan.width = map.width;
+plan.height = map.height;
+const base = plan.getContext("2d");
+for (const zone of nav.surfaces) {
+  base.fillStyle = zoneById.get(zone.id).color + "4d";
+  for (const [x, z] of data.footprints[zone.id])
+    base.fillRect(mx(x), mz(z), 1.65, 1.65);
 }
-for(const zone of nav.surfaces){
-  base.fillStyle=zoneById.get(zone.id).color;
-  for(const [x,z] of zone.rows) base.fillRect(mx(x),mz(z),1,1);
+for (const zone of nav.surfaces) {
+  base.fillStyle = zoneById.get(zone.id).color;
+  for (const [x, z] of zone.rows) base.fillRect(mx(x), mz(z), 1, 1);
 }
-base.font="bold 13px system-ui";
-base.lineWidth=3;
-base.strokeStyle="#13251f";
-for(const zone of nav.surfaces){
-  const [x,,z]=zone.spawn;
-  const label=zoneById.get(zone.id).name;
-  base.strokeText(label,mx(x)+8,mz(z)-6);
-  base.fillStyle="#ffffff";
-  base.fillText(label,mx(x)+8,mz(z)-6);
+base.font = "bold 13px system-ui";
+base.lineWidth = 3;
+base.strokeStyle = "#13251f";
+for (const zone of nav.surfaces) {
+  const [x, , z] = zone.spawn;
+  const label = zoneById.get(zone.id).name;
+  base.strokeText(label, mx(x) + 8, mz(z) - 6);
+  base.fillStyle = "#ffffff";
+  base.fillText(label, mx(x) + 8, mz(z) - 6);
 }
-base.fillText("N ↑",255,22);
-function drawMap(){
-  ctx.clearRect(0,0,map.width,map.height);
-  ctx.drawImage(plan,0,0);
-  ctx.strokeStyle="#fff";
-  ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(mx(person.x),mz(person.z));
-  for(const p of path) ctx.lineTo(mx(p.x),mz(p.z));
+base.fillText("N ↑", 255, 22);
+function drawMap() {
+  ctx.clearRect(0, 0, map.width, map.height);
+  ctx.drawImage(plan, 0, 0);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(mx(person.x), mz(person.z));
+  for (const p of path) ctx.lineTo(mx(p.x), mz(p.z));
   ctx.stroke();
-  ctx.beginPath();ctx.arc(mx(person.x),mz(person.z),4,0,Math.PI*2);
-  ctx.fillStyle="white";ctx.fill();
-  ctx.strokeStyle="#182e24";ctx.stroke();
-  ctx.beginPath();ctx.moveTo(mx(person.x),mz(person.z));
-  ctx.lineTo(mx(person.x)-11*Math.sin(yaw),mz(person.z)-11*Math.cos(yaw));
-  ctx.strokeStyle="#fff";ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(mx(person.x), mz(person.z), 4, 0, Math.PI * 2);
+  ctx.fillStyle = "white";
+  ctx.fill();
+  ctx.strokeStyle = "#182e24";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(mx(person.x), mz(person.z));
+  ctx.lineTo(
+    mx(person.x) - 11 * Math.sin(yaw),
+    mz(person.z) - 11 * Math.cos(yaw),
+  );
+  ctx.strokeStyle = "#fff";
+  ctx.stroke();
 }
 
-const pressed=new Set();
-let path=[], goal="";
-const pointers=new Map();
-const explorer=$("explorer");
-const fullscreenButton=$("fullscreen");
-const zoomIn=$("zoom-in"),zoomOut=$("zoom-out"),zoomReset=$("zoom-reset");
-const zoomStep=1.2;
-const drone=$("drone");
-let level=0,flight=0,orbit=false,azimuth=0,tilt=0;
-const all=$("all");
-const siteBox=new T.Box3();
-for(const area of Object.values(data.zones)){
-  const [a,b,c,d]=area.bounds;
-  siteBox.expandByPoint(new T.Vector3(a,0,b));
-  siteBox.expandByPoint(new T.Vector3(c,0,d));
+const pressed = new Set();
+let path = [],
+  goal = "";
+const pointers = new Map();
+const explorer = $("explorer");
+const fullscreenButton = $("fullscreen");
+const zoomIn = $("zoom-in"),
+  zoomOut = $("zoom-out"),
+  zoomReset = $("zoom-reset");
+const zoomStep = 1.32;
+const drone = $("drone");
+let level = 0,
+  flight = 0,
+  orbit = false,
+  azimuth = 0,
+  tilt = 0;
+const all = $("all");
+const siteBox = new T.Box3();
+for (const area of Object.values(data.zones)) {
+  const [a, b, c, d] = area.bounds;
+  siteBox.expandByPoint(new T.Vector3(a, 0, b));
+  siteBox.expandByPoint(new T.Vector3(c, 0, d));
 }
-const center=new T.Vector3(),corner=new T.Vector3();
-function frameSite(){
-  const box=siteBox.clone();
-  for(const {group} of states.values()){
-    if(group) box.union(group.userData.bounds??=new T.Box3().setFromObject(group));
+const center = new T.Vector3(),
+  corner = new T.Vector3();
+function frameSite() {
+  if (local) {
+    center.set(person.x, person.y, person.z);
+    return 70;
+  }
+  const box = siteBox.clone();
+  for (const { group } of states.values()) {
+    if (group)
+      box.union((group.userData.bounds ??= new T.Box3().setFromObject(group)));
   }
   box.getCenter(center);
-  const inverse=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2+tilt,azimuth,0,"YXZ")).invert();
-  let distance=1;
-  for(const x of [box.min.x,box.max.x]) for(const y of [box.min.y,box.max.y]) for(const z of [box.min.z,box.max.z]){
-    corner.set(x,y,z).sub(center).applyQuaternion(inverse);
-    distance=Math.max(distance,corner.z+1.17*Math.max(Math.abs(corner.x)/camera.aspect,Math.abs(corner.y))/halfAngle);
-  }
-  return distance;
+  const inverse = new T.Quaternion()
+    .setFromEuler(new T.Euler(-Math.PI / 2 + tilt, azimuth, 0, "YXZ"))
+    .invert();
+  let distance = 1;
+  for (const x of [box.min.x, box.max.x])
+    for (const y of [box.min.y, box.max.y])
+      for (const z of [box.min.z, box.max.z]) {
+        corner.set(x, y, z).sub(center).applyQuaternion(inverse);
+        distance = Math.max(
+          distance,
+          corner.z +
+            (1.17 *
+              Math.max(
+                Math.abs(corner.x) / camera.aspect,
+                Math.abs(corner.y),
+              )) /
+              halfAngle,
+        );
+      }
+  center.z += mobile ? 38 : 40;
+  return distance * 1.16;
 }
-const pan=new T.Vector2();
-const halfAngle=Math.tan(T.MathUtils.degToRad(camera.fov/2));
+const pan = new T.Vector2();
+const halfAngle = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
 
-function setLevel(value){
-  level=T.MathUtils.clamp(value,-Math.log(4)/Math.log(zoomStep),8);
-  if(Math.abs(level)<.001) level=0;
-  if(level<3){orbit=false;tilt=azimuth=0;}
-  if(level<=0||level===8) pan.set(0,0);
-  all.setAttribute("aria-pressed",String(orbit));
-  $("stage").classList.toggle("aerial",level>=3);
-  camera.zoom=level<0?Math.pow(zoomStep,-level):1;
+function setLevel(value) {
+  level = T.MathUtils.clamp(value, -Math.log(4) / Math.log(zoomStep), 8);
+  if (Math.abs(level) < 0.001) level = 0;
+  if (level < 3) {
+    local = false;
+    orbit = false;
+    tilt = azimuth = 0;
+  }
+  if (level <= 0 || level === 8) pan.set(0, 0);
+
+  for (const [id, on] of Object.entries({
+    all: orbit && !local,
+    orbit: orbit && local,
+    walk: !level,
+    drone: level > 0 && !orbit,
+    tour: auto,
+  }))
+    $(id).setAttribute("aria-pressed", on);
+
+  $("stage").classList.toggle("aerial", level >= 3);
+  camera.zoom = level < 0 ? Math.pow(zoomStep, -level) : 1;
   camera.updateProjectionMatrix();
-  zoomIn.disabled=camera.zoom>=3.9999;
-  zoomOut.disabled=level>=8;
-  drone.textContent=level>0&&!orbit?"กลับมาเดิน":"มุมโดรน";
-  drone.setAttribute("aria-pressed",String(level>0&&!orbit));
-  zoomReset.textContent=level>0?"กลับพื้น":Math.round(camera.zoom*100)+"%";
-  $("crosshair").hidden=level>0;
+  zoomIn.disabled = camera.zoom >= 3.9999;
+  zoomOut.disabled = level >= 8;
+
+  drone.setAttribute("aria-pressed", String(level > 0 && !orbit));
+  zoomReset.textContent =
+    level > 0 ? "กลับพื้น" : Math.round(camera.zoom * 100) + "%";
 }
-function zoomBy(factor){
-  setLevel(level-Math.log(factor)/Math.log(zoomStep));
+function zoomBy(factor) {
+  if (auto) halt();
+  setLevel(level - Math.log(factor) / Math.log(zoomStep));
 }
-function toggleDrone(){
-  pan.set(0,0);
-  const back=level>0&&!orbit;
-  orbit=false;tilt=azimuth=0;
-  setLevel(back?0:8);
+function begin() {
+  intro = false;
+  explorer.classList.remove("intro");
+  transition = {
+    p: camera.position.clone(),
+    q: camera.quaternion.clone(),
+    t: 0,
+  };
+  pressed.clear();
+  pan.set(0, 0);
 }
-drone.onclick=toggleDrone;
-function showSite(){
-  halt();pressed.clear();
-  orbit=true;azimuth=-.32;tilt=.63;
+function visit(zone, keep = false) {
+  if (!keep) halt();
+  begin();
+  const [x, y, z] = data.zones[zone].spawn;
+  Object.assign(person, { x, y, z, zone });
+  height = y + 1.65;
+  yaw = zone === "africa" ? -2.85 : -Math.PI * 0.75;
+  pitch = zone === "deer" ? -0.24 : -0.08;
+  local = orbit = true;
+  azimuth = -0.42;
+  tilt = 0.98;
+  setLevel(6);
+  light(x, z);
+  updateActions();
+  stream(performance.now());
+  drawMap();
+  if (mobile) fold(false);
+}
+function toggleDrone() {
+  halt();
+  begin();
+  local = true;
+  orbit = false;
+  tilt = azimuth = 0;
+  setLevel(8);
+}
+function showSite() {
+  halt();
+  begin();
+  local = false;
+  orbit = true;
+  azimuth = -0.32;
+  tilt = 0.63;
   setLevel(8);
   stream(performance.now());
 }
-all.onclick=showSite;
-zoomIn.onclick=()=>zoomBy(zoomStep);
-zoomOut.onclick=()=>zoomBy(1/zoomStep);
-zoomReset.onclick=()=>setLevel(0);
+function fold(open) {
+  $("panel").hidden = !open;
+  $("fold").textContent = open ? "แผนที่ย่อ −" : "แผนที่ +";
+  $("fold").setAttribute("aria-expanded", open);
+}
+fold(!mobile);
+$("fold").onclick = () => fold($("panel").hidden);
+$("home").onclick = () => {
+  halt();
+  visit("buffalo");
+  intro = true;
+  explorer.classList.add("intro");
+  time = 0;
+};
+$("pause").onclick = () => {
+  paused = !paused;
+  $("pause").textContent = paused ? "▶" : "Ⅱ";
+  $("pause").setAttribute("aria-label", paused ? "เล่นต่อ" : "หยุดภาพเคลื่อนไหว");
+};
+$("start").onclick = showSite;
+all.onclick = showSite;
+drone.onclick = toggleDrone;
+$("walk").onclick = () => {
+  halt();
+  begin();
+  setLevel(0);
+};
+$("orbit").onclick = () => visit(person.zone);
+for (const b of document.querySelectorAll("button[data-zone]"))
+  b.onclick = () => visit(b.dataset.zone);
 
-function updateCamera(dt){
-  const target=Math.max(0,level);
-  flight+=(target-flight)*(1-Math.exp(-dt*9));
-  if(Math.abs(target-flight)<.002) flight=target;
-  const overhead=T.MathUtils.smoothstep(flight,0,3);
-  const overview=T.MathUtils.smoothstep(flight,4,8);
-  const distance=overview>0?frameSite():48;
-  const lift=flight<=4?4*flight+2*flight*flight:T.MathUtils.lerp(48,distance,overview);
-  const angle=tilt*T.MathUtils.smoothstep(flight,3,6);
-  const heading=azimuth*T.MathUtils.smoothstep(flight,3,6);
-  camera.rotation.set(T.MathUtils.lerp(pitch,-Math.PI/2,overhead)+angle,
-    Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-overhead)+heading,0,"YXZ");
-  camera.position.set(T.MathUtils.lerp(person.x,center.x,overview)+pan.x*overhead,
-    T.MathUtils.lerp(height,center.y,overview),
-    T.MathUtils.lerp(person.z,center.z,overview)+pan.y*overhead);
-  if(flight>=3) camera.translateZ(lift);
-  else camera.position.y+=lift;
-  camera.far=Math.max(900,lift+900);
+// Pin anchors use the same walk-data coordinates as navigation.
+const pins = zones.map(({ id, name }, i) => {
+  const button = document.createElement("button");
+  button.className = "pin";
+  button.hidden = true;
+  button.textContent = "0" + (i + 1) + "  " + name;
+  button.onclick = () => visit(id);
+  explorer.append(button);
+  return { button, anchor: new T.Vector3(...data.zones[id].spawn) };
+});
+const projected = new T.Vector3();
+function drawPins() {
+  camera.updateMatrixWorld();
+  for (const { button, anchor } of pins) {
+    button.hidden = intro || !orbit || local || !!transition;
+    if (button.hidden) continue;
+    projected.copy(anchor).project(camera);
+    button.hidden =
+      Math.abs(projected.x) > 0.94 ||
+      Math.abs(projected.y) > 0.94 ||
+      projected.z > 1;
+    button.style.left = (projected.x + 1) * 50 + "%";
+    button.style.top = (1 - projected.y) * 50 + "%";
+  }
+}
+map.onclick = (e) => {
+  const box = map.getBoundingClientRect();
+  const x = ((e.clientX - box.left) * map.width) / box.width;
+  const z = ((e.clientY - box.top) * map.height) / box.height;
+  let nearest = 42,
+    choice;
+  for (const {
+    id,
+    spawn: [a, , b],
+  } of nav.surfaces) {
+    const d = Math.hypot(mx(a) - x, mz(b) - z);
+    if (d < nearest) {
+      nearest = d;
+      choice = id;
+    }
+  }
+  if (choice) {
+    $("destination").value = choice;
+    visit(choice);
+  }
+};
+const itinerary = ["buffalo", "deer", "elephant", "crane", "africa"];
+function tour(present) {
+  halt();
+  auto = true;
+  $("stop").disabled = false;
+  elapsed = chapter = 0;
+  if (present) {
+    decorate(true);
+    explorer.classList.add("show");
+    if (
+      !document.fullscreenElement &&
+      !explorer.classList.contains("full-window")
+    )
+      toggleFullscreen();
+  }
+  visit(itinerary[0], true);
+}
+$("present").onclick = () => tour(true);
+$("tour").onclick = () => tour(false);
+zoomIn.onclick = () => zoomBy(zoomStep);
+zoomOut.onclick = () => zoomBy(1 / zoomStep);
+zoomReset.onclick = $("walk").onclick;
+function updateCamera(dt) {
+  if (ready && (!paused || !intro)) time += dt;
+  camera.far = 3200;
+  if (intro) {
+    const a = 0.48 + Math.sin(time * 0.11) * 0.42;
+    camera.position.set(
+      56 + Math.sin(a) * 54,
+      24 + Math.cos(time * 0.16) * 5,
+      1 + Math.cos(a) * 54,
+    );
+
+    const phase = time % 46;
+    const wide =
+      T.MathUtils.smootherstep(phase, 9, 21) *
+      (1 - T.MathUtils.smootherstep(phase, 29, 45));
+    camera.position.lerp(
+      new T.Vector3(
+        10 + Math.sin(time * 0.12) * 85,
+        255 / Math.min(1, camera.aspect),
+        388,
+      ),
+      wide,
+    );
+    camera.lookAt(44 - 42 * wide, 2, 1 + 153 * wide);
+    scene.fog.density = 0.006 - 0.005 * wide;
+
+    camera.updateProjectionMatrix();
+    return;
+  }
+  if (auto && states.get(modelId(person.zone)).group) {
+    elapsed += dt;
+    if (elapsed > 14) {
+      elapsed = 0;
+      chapter = (chapter + 1) % itinerary.length;
+      visit(itinerary[chapter], true);
+    }
+    azimuth = -0.55 + elapsed * 0.095;
+    tilt = 1.03;
+    if (elapsed > 9 && level > 0) {
+      begin();
+      setLevel(0);
+    }
+    if (elapsed > 9) yaw += dt * 0.025;
+  }
+  flight = T.MathUtils.damp(flight, level, 9, dt);
+  if (Math.abs(flight - level) < 0.002) flight = level;
+  const value = transition ? level : flight;
+  const overhead = T.MathUtils.smoothstep(value, 0, 3);
+  const overview = T.MathUtils.smoothstep(value, 4, 8);
+  const dist = overview > 0 ? frameSite() : 48;
+  const lift =
+    value <= 4
+      ? 4 * value + 2 * value * value
+      : T.MathUtils.lerp(48, dist, overview);
+  const angle = tilt * T.MathUtils.smoothstep(value, 3, 6);
+  camera.rotation.set(
+    T.MathUtils.lerp(pitch, -Math.PI / 2, overhead) + angle,
+    Math.atan2(Math.sin(yaw), Math.cos(yaw)) * (1 - overhead) +
+      azimuth * T.MathUtils.smoothstep(value, 3, 6),
+    0,
+    "YXZ",
+  );
+  camera.position.set(
+    T.MathUtils.lerp(person.x, center.x, overview) + pan.x * overhead,
+    T.MathUtils.lerp(height, center.y, overview),
+    T.MathUtils.lerp(person.z, center.z, overview) + pan.y * overhead,
+  );
+  if (value >= 3) camera.translateZ(lift);
+  else camera.position.y += lift;
+  if (transition) {
+    transition.t += dt;
+    const f = T.MathUtils.smootherstep(transition.t, 0, 1.8);
+    const distance = transition.p.distanceTo(camera.position);
+    camera.position.lerp(transition.p, 1 - f);
+    camera.position.y += Math.min(85, distance * 0.28) * Math.sin(Math.PI * f);
+    camera.quaternion.slerp(transition.q, 1 - f);
+    if (f === 1) transition = null;
+  }
   camera.updateProjectionMatrix();
-  scene.fog.density=.0035*(1-overhead);
+  scene.fog.density = 0.004 * Math.min(1, 60 / Math.max(1, camera.position.y));
 }
-function updateFullscreenButton(){
-  const active=document.fullscreenElement===explorer || explorer.classList.contains("full-window");
-  const label=active?"ออกจากเต็มจอ":"เต็มจอ";
-  fullscreenButton.setAttribute("aria-pressed",String(active));
-  fullscreenButton.querySelector("span").textContent=label;
-  fullscreenButton.title=label+" (F)";
+
+function updateFullscreenButton() {
+  const active =
+    document.fullscreenElement === explorer ||
+    explorer.classList.contains("full-window");
+  const label = active ? "ออกจากเต็มจอ" : "เต็มจอ";
+  fullscreenButton.setAttribute("aria-pressed", String(active));
+  fullscreenButton.querySelector("span").textContent = label;
+  fullscreenButton.title = label + " (F)";
 }
-function setFullWindow(active){
-  explorer.classList.toggle("full-window",active);
-  document.body.classList.toggle("full-window",active);
+function setFullWindow(active) {
+  explorer.classList.toggle("full-window", active);
+  document.body.classList.toggle("full-window", active);
   updateFullscreenButton();
 }
-async function toggleFullscreen(){
-  if(explorer.classList.contains("full-window")){
+async function toggleFullscreen() {
+  if (explorer.classList.contains("full-window")) {
     setFullWindow(false);
-  } else if(document.fullscreenElement===explorer){
+  } else if (document.fullscreenElement === explorer) {
     await document.exitFullscreen();
   } else {
-    if(document.fullscreenEnabled && explorer.requestFullscreen){
-      try{
+    if (document.fullscreenEnabled && explorer.requestFullscreen) {
+      try {
         await explorer.requestFullscreen();
         return;
       } catch {
@@ -272,177 +672,291 @@ async function toggleFullscreen(){
     setFullWindow(true);
   }
 }
-fullscreenButton.onclick=toggleFullscreen;
-document.addEventListener("fullscreenchange",updateFullscreenButton);
-function halt(){
-  path=[];goal="";
-  $("stop").disabled=true;
+fullscreenButton.onclick = toggleFullscreen;
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+function halt() {
+  path = [];
+  goal = "";
+  auto = false;
+  explorer.classList.remove("show");
+  $("tour").setAttribute("aria-pressed", false);
+  $("stop").disabled = true;
 }
-$("stop").onclick=()=>{halt();renderer.domElement.focus({preventScroll:true});};
-function updateActions(){
-  const destination=$("destination").value;
-  const crossing=!data.reachable[person.zone].includes(destination);
-  $("guide").disabled=crossing;
-  $("route").textContent=person.zone==="africa"||destination==="africa"?"ข้ามฝั่งด้วยปุ่มไปยังโซน":"ช่วงนี้ใช้ปุ่มไปยังโซน";
-  $("route").hidden=!crossing;
-}
-$("destination").onchange=updateActions;
-$("jump").onclick=()=>{
-  setLevel(0);flight=0;
+$("stop").onclick = () => {
   halt();
-  const zone=$("destination").value;
-  const [x,y,z]=data.zones[zone].spawn;
-  Object.assign(person,{x,y,z,zone});
-  height=y+1.65;
-  pan.set(0,0);
-  yaw=-Math.PI*.75;
-  pitch=-.08;
-  updateActions();
-  stream(performance.now());
-  drawMap();
-  surface.focus({preventScroll:true});
+  renderer.domElement.focus({ preventScroll: true });
 };
-$("guide").onclick=()=>{
-  goal=$("destination").value;
-  path=nav.route(person,goal)??[];
-  $("stop").disabled=!path.length;
-  if(!path.length){
-    $("route").textContent="เส้นทางขาดช่วง ใช้ปุ่มไปยังโซน";
-    $("route").hidden=false;
+function updateActions() {
+  const destination = $("destination").value;
+  const crossing = !data.reachable[person.zone].includes(destination);
+  $("guide").disabled = crossing;
+  $("route").textContent =
+    person.zone === "africa" || destination === "africa"
+      ? "ข้ามฝั่งด้วยปุ่มไปยังโซน"
+      : "ช่วงนี้ใช้ปุ่มไปยังโซน";
+  $("route").hidden = !crossing;
+}
+$("destination").onchange = updateActions;
+$("jump").onclick = () => {
+  visit($("destination").value);
+  setLevel(0);
+};
+$("guide").onclick = () => {
+  halt();
+  goal = $("destination").value;
+  path = nav.route(person, goal) ?? [];
+  $("stop").disabled = !path.length;
+  if (!path.length) {
+    $("route").textContent = "เส้นทางขาดช่วง ใช้ปุ่มไปยังโซน";
+    $("route").hidden = false;
     return;
   }
   setLevel(0);
-  surface.focus({preventScroll:true});
+  surface.focus({ preventScroll: true });
 };
 updateActions();
-window.addEventListener("keydown",e=>{
-  const k=e.key.toLowerCase();
-  if(k==="escape"){
-    if(explorer.classList.contains("full-window")) setFullWindow(false);
+window.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "escape") {
+    halt();
+    if (explorer.classList.contains("full-window")) setFullWindow(false);
     else halt();
     return;
   }
-  if(e.ctrlKey||e.altKey||e.metaKey||/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)||e.target.isContentEditable) return;
-  if(k==="v"){if(!e.repeat) showSite();return;}
-  if(k==="t"){if(!e.repeat) toggleDrone();return;}
-  if(k==="f"){
-    e.preventDefault();
-    if(!e.repeat) toggleFullscreen();
+  if (
+    e.ctrlKey ||
+    e.altKey ||
+    e.metaKey ||
+    /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName) ||
+    e.target.isContentEditable
+  )
+    return;
+  if (intro && k !== "f") return;
+  if (k === "v") {
+    if (!e.repeat) showSite();
     return;
   }
-  if(["+","=","-","0"].includes(k)){
-    e.preventDefault();
-    if(k==="0") setLevel(0);
-    else zoomBy(k==="-"?1/zoomStep:zoomStep);
+  if (k === "t") {
+    if (!e.repeat) toggleDrone();
     return;
   }
-  if(!["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"].includes(k)||
-      /^(SELECT|INPUT)$/.test(e.target.tagName)) return;
+  if (k === "f") {
+    e.preventDefault();
+    if (!e.repeat) toggleFullscreen();
+    return;
+  }
+  if (["+", "=", "-", "0"].includes(k)) {
+    e.preventDefault();
+    if (k === "0") $("walk").click();
+    else zoomBy(k === "-" ? 1 / zoomStep : zoomStep);
+    return;
+  }
+  if (
+    ![
+      "w",
+      "a",
+      "s",
+      "d",
+      "arrowup",
+      "arrowdown",
+      "arrowleft",
+      "arrowright",
+      "shift",
+    ].includes(k) ||
+    /^(SELECT|INPUT)$/.test(e.target.tagName)
+  )
+    return;
   e.preventDefault();
   halt();
   pressed.add(k);
 });
-window.addEventListener("keyup",e=>pressed.delete(e.key.toLowerCase()));
-window.addEventListener("blur",()=>pressed.clear());
-for(const button of document.querySelectorAll("[data-key]")){
-  button.onpointerdown=e=>{
-    e.preventDefault();halt();button.setPointerCapture(e.pointerId);pressed.add(button.dataset.key);
+window.addEventListener("keyup", (e) => pressed.delete(e.key.toLowerCase()));
+window.addEventListener("blur", () => pressed.clear());
+for (const button of document.querySelectorAll("[data-key]")) {
+  button.onpointerdown = (e) => {
+    e.preventDefault();
+    halt();
+    button.setPointerCapture(e.pointerId);
+    pressed.add(button.dataset.key);
   };
-  button.onlostpointercapture=()=>pressed.delete(button.dataset.key);
-  button.onpointerup=()=>pressed.delete(button.dataset.key);
-  button.onpointercancel=()=>pressed.delete(button.dataset.key);
+  button.onlostpointercapture = () => pressed.delete(button.dataset.key);
+  button.onpointerup = () => pressed.delete(button.dataset.key);
+  button.onpointercancel = () => pressed.delete(button.dataset.key);
 }
-const surface=renderer.domElement;
-surface.tabIndex=0;
-surface.setAttribute("aria-label","มุมมองสามมิติ ลากเพื่อหันมอง");
-surface.addEventListener("wheel",e=>{
-  e.preventDefault();
-  const unit=e.deltaMode===1?16:e.deltaMode===2?surface.clientHeight:1;
-  zoomBy(Math.exp(-T.MathUtils.clamp(e.deltaY*unit,-160,160)*.002));
-},{passive:false});
-surface.onpointerdown=e=>{
-  if(e.button!==0) return;
-  pointers.set(e.pointerId,[e.clientX,e.clientY]);
+const surface = renderer.domElement;
+surface.tabIndex = 0;
+surface.setAttribute("aria-label", "มุมมองสามมิติ ลากเพื่อหันมอง");
+surface.addEventListener(
+  "wheel",
+  (e) => {
+    e.preventDefault();
+    if (intro || auto) return;
+    const unit =
+      e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? surface.clientHeight : 1;
+    zoomBy(Math.exp(-T.MathUtils.clamp(e.deltaY * unit, -160, 160) * 0.002));
+  },
+  { passive: false },
+);
+surface.onpointerdown = (e) => {
+  if (intro || auto || e.button !== 0) return;
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
   surface.setPointerCapture(e.pointerId);
 };
-function releasePointer(e){pointers.delete(e.pointerId);}
-surface.onlostpointercapture=releasePointer;
-surface.onpointercancel=releasePointer;
-surface.onpointerup=releasePointer;
-surface.onpointermove=e=>{
-  const previous=pointers.get(e.pointerId);
-  if(!previous) return;
-  const next=[e.clientX,e.clientY];
-  pointers.set(e.pointerId,next);
-  if(pointers.size===2 && e.pointerType==="touch"){
-    const other=[...pointers].find(([id])=>id!==e.pointerId)[1];
-    const oldDistance=Math.hypot(previous[0]-other[0],previous[1]-other[1]);
-    const newDistance=Math.hypot(next[0]-other[0],next[1]-other[1]);
-    if(oldDistance>8 && newDistance>8) zoomBy(newDistance/oldDistance);
+function releasePointer(e) {
+  pointers.delete(e.pointerId);
+}
+surface.onlostpointercapture = releasePointer;
+surface.onpointercancel = releasePointer;
+surface.onpointerup = releasePointer;
+surface.onpointermove = (e) => {
+  const previous = pointers.get(e.pointerId);
+  if (!previous) return;
+  const next = [e.clientX, e.clientY];
+  pointers.set(e.pointerId, next);
+  if (pointers.size === 2 && e.pointerType === "touch") {
+    const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
+    const oldDistance = Math.hypot(
+      previous[0] - other[0],
+      previous[1] - other[1],
+    );
+    const newDistance = Math.hypot(next[0] - other[0], next[1] - other[1]);
+    if (oldDistance > 8 && newDistance > 8) zoomBy(newDistance / oldDistance);
     return;
   }
-  if(pointers.size!==1) return;
-  if(orbit&&!e.shiftKey){
-    azimuth-=(next[0]-previous[0])*.006;
-    tilt=T.MathUtils.clamp(tilt+(next[1]-previous[1])*.005,0,1.18);
+  if (pointers.size !== 1) return;
+  if (orbit && !e.shiftKey) {
+    azimuth -= (next[0] - previous[0]) * 0.006;
+    tilt = T.MathUtils.clamp(tilt + (next[1] - previous[1]) * 0.005, 0, 1.18);
     return;
   }
-  if(level>=3){
-    const units=2*halfAngle*Math.max(1,camera.position.y-person.y)/surface.clientHeight;
-    pan.x=T.MathUtils.clamp(pan.x-(next[0]-previous[0])*units,-110,110);
-    pan.y=T.MathUtils.clamp(pan.y-(next[1]-previous[1])*units,-160,160);
+  if (level >= 3) {
+    const units =
+      (2 * halfAngle * Math.max(1, camera.position.y - person.y)) /
+      surface.clientHeight;
+    pan.x = T.MathUtils.clamp(
+      pan.x - (next[0] - previous[0]) * units,
+      -110,
+      110,
+    );
+    pan.y = T.MathUtils.clamp(
+      pan.y - (next[1] - previous[1]) * units,
+      -160,
+      160,
+    );
     return;
   }
-  const sensitivity=.005/Math.max(1,camera.zoom);
-  yaw-=(next[0]-previous[0])*sensitivity;
-  pitch=T.MathUtils.clamp(pitch-(next[1]-previous[1])*sensitivity*.8,-1.05,1.05);
+  const sensitivity = 0.005 / Math.max(1, camera.zoom);
+  yaw -= (next[0] - previous[0]) * sensitivity;
+  pitch = T.MathUtils.clamp(
+    pitch - (next[1] - previous[1]) * sensitivity * 0.8,
+    -1.05,
+    1.05,
+  );
 };
 function navigate(dt) {
-  if(level>=3||!states.get(modelId(person.zone)).group) return;
-  if(path.length){
-    const point=path[0], dx=point.x-person.x,dz=point.z-person.z;
-    const length=Math.hypot(dx,dz);
-    const step=dt*8;
-    if(length<=step){
-      Object.assign(person,point);
+  if (
+    intro ||
+    transition ||
+    level >= 3 ||
+    !states.get(modelId(person.zone)).group
+  )
+    return;
+  if (path.length) {
+    const point = path[0],
+      dx = point.x - person.x,
+      dz = point.z - person.z;
+    const length = Math.hypot(dx, dz);
+    const step = dt * 3;
+    if (length <= step) {
+      Object.assign(person, point);
       path.shift();
-      if(!path.length) halt();
+      if (!path.length) halt();
       return;
     }
-    const targetYaw=Math.atan2(-dx,-dz);
-    const delta=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));
-    yaw+=delta*Math.min(1,dt*6);
-    const fraction=step/length;
-    person.x+=dx*fraction;person.z+=dz*fraction;
-    person.y+=(point.y-person.y)*fraction;
+    const targetYaw = Math.atan2(-dx, -dz);
+    const delta = Math.atan2(
+      Math.sin(targetYaw - yaw),
+      Math.cos(targetYaw - yaw),
+    );
+    yaw += delta * Math.min(1, dt * 6);
+    const fraction = step / length;
+    person.x += dx * fraction;
+    person.z += dz * fraction;
+    person.y += (point.y - person.y) * fraction;
 
     return;
   }
-  const f=Number(pressed.has("w")||pressed.has("arrowup"))-Number(pressed.has("s")||pressed.has("arrowdown"));
-  const r=Number(pressed.has("d")||pressed.has("arrowright"))-Number(pressed.has("a")||pressed.has("arrowleft"));
-  if(!f&&!r) return;
-  const step=dt*(pressed.has("shift")?7:3.7)/Math.hypot(f,r);
-  const x=person.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*step;
-  const z=person.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*step;
-  const hit=nav.floor(x,z,person);
-  if(hit) Object.assign(person,{x,z,y:hit.y,zone:hit.zone});
+  const walking = auto && elapsed > 10.9 && elapsed < 13.1;
+  const f =
+    Number(walking || pressed.has("w") || pressed.has("arrowup")) -
+    Number(pressed.has("s") || pressed.has("arrowdown"));
+  const r =
+    Number(pressed.has("d") || pressed.has("arrowright")) -
+    Number(pressed.has("a") || pressed.has("arrowleft"));
+  if (!f && !r) return;
+  const step =
+    (dt * (walking ? 0.48 : pressed.has("shift") ? 7 : 3.7)) / Math.hypot(f, r);
+  const x = person.x + (-Math.sin(yaw) * f + Math.cos(yaw) * r) * step;
+  const z = person.z + (-Math.cos(yaw) * f - Math.sin(yaw) * r) * step;
+  const hit = nav.floor(x, z, person);
+  if (hit) Object.assign(person, { x, z, y: hit.y, zone: hit.zone });
 }
 
-let last=performance.now(), lastStream=-1000, height=person.y+1.65;
-function frame(now){
+let last = performance.now(),
+  lastStream = -1000,
+  height = person.y + 1.65;
+function frame(now) {
   requestAnimationFrame(frame);
-  const dt=Math.min(.08,(now-last)/1000);last=now;
+  const dt = Math.min(0.12, (now - last) / 1000);
+  last = now;
   navigate(dt);
-  if(now-lastStream>230){
-    stream(now);drawMap();lastStream=now;
-    $("position").textContent=orbit?"รวมทุกโซน · ลากเพื่อหมุน":level>=7.99?"มุมสูง · เอเชียและแอฟริกา":zoneById.get(person.zone).name+" · ระดับ "+person.y.toFixed(2)+" ม.";
-    $("stage").dataset.zone=person.zone;
-    if($("stage").dataset.lastZone!==person.zone){updateActions();$("stage").dataset.lastZone=person.zone;}
-    if(goal) $("stop").disabled=false;
+  if (now - lastStream > 230) {
+    stream(now);
+    drawMap();
+    lastStream = now;
+
+    const id = person.zone;
+    const [x, , z] = data.zones[id].spawn;
+    const near = Math.hypot(x - person.x, z - person.z) < 24;
+    $("position").textContent = art.group.visible
+      ? "ภาพประกอบจำลอง"
+      : "As-Built • " + person.y.toFixed(2) + " ม.";
+    $("place").textContent =
+      orbit && !local ? "ภาพรวม 4 โซน" : zoneById.get(id).name;
+    $("fact").hidden = !near || (orbit && !local);
+    $("fact").textContent = facts[id][0] + " ↗";
+    $("fact").href = facts[id][1];
+    $("hint").textContent =
+      level >= 3
+        ? orbit
+          ? "ลากเพื่อหมุน • เลื่อนเพื่อซูม"
+          : "ลากเพื่อเลื่อน • เลื่อนเพื่อซูม"
+        : "WASD เพื่อเดิน • ลากเพื่อมองรอบตัว";
+    document
+      .querySelectorAll("[data-zone]")
+      .forEach((b) =>
+        b.setAttribute(
+          "aria-pressed",
+          !intro && (!orbit || local) && b.dataset.zone === modelId(id),
+        ),
+      );
+
+    $("stage").dataset.zone = person.zone;
+    if ($("stage").dataset.lastZone !== person.zone) {
+      updateActions();
+      $("stage").dataset.lastZone = person.zone;
+    }
+    if (goal) $("stop").disabled = false;
   }
-  height=T.MathUtils.lerp(height,person.y+1.65,Math.min(1,dt*12));
+  height = T.MathUtils.lerp(height, person.y + 1.65, Math.min(1, dt * 12));
   updateCamera(dt);
-  renderer.render(scene,camera);
+  drawPins();
+  art.update(time, camera);
+  renderer.render(scene, camera);
 }
-if(new URLSearchParams(location.search).get("view")==="all"){showSite();flight=8;}
+if (new URLSearchParams(location.search).get("view") === "all") {
+  showSite();
+  flight = 8;
+  transition = null;
+}
 requestAnimationFrame(frame);

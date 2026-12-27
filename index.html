@@ -1,49 +1,131 @@
 <!doctype html>
 <html lang="th">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>เดินสำรวจสวนสัตว์ 3D</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="./walk.css?v=all4">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<body>
-<header><h1>เดินสำรวจสวนสัตว์ 3D</h1><a href="./survey.html">พิกัดและระดับรอยต่อ</a></header>
-<main id="explorer">
-<section id="stage" aria-label="ฉากสวนสัตว์สามมิติ">
-<div id="view"></div>
-<div class="tag" id="position">กำลังเตรียมฉาก</div>
-<div class="tag route-tag" id="route" hidden>ข้ามฝั่งด้วยปุ่มไปยังโซน</div>
-<div id="crosshair" aria-hidden="true">+</div>
-<div class="view-tools" aria-label="เครื่องมือมุมมอง 3D">
-  <button type="button" id="all" aria-pressed="false" title="ดูเอเชียและแอฟริกาพร้อมกัน (V)">รวมทุกโซน 3D</button>
-  <button id="fullscreen" type="button" aria-pressed="false" title="เต็มจอ (F)">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
-    <span>เต็มจอ</span>
-  </button>
-  <button type="button" id="drone" aria-pressed="false" title="มองจากด้านบนหรือกลับมาเดิน (T)">มุมโดรน</button>
-  <div class="zoom-tools" role="group" aria-label="ซูมมุมมอง">
-    <button id="zoom-in" type="button" aria-label="ซูมเข้า" title="ซูมเข้า (+)">+</button>
-    <button id="zoom-out" type="button" aria-label="ซูมออก" title="ซูมออกขึ้นสู่มุมโดรน (−)">−</button>
-    <button id="zoom-reset" type="button" aria-label="กลับสู่มุมเดิน" title="คืนค่าซูม 100% (0)">100%</button>
-  </div>
-</div>
-<div class="pad" aria-label="ปุ่มเดิน"><button data-key="w" aria-label="เดินหน้า">↑</button><div><button data-key="a" aria-label="เดินซ้าย">←</button><button data-key="s" aria-label="ถอย">↓</button><button data-key="d" aria-label="เดินขวา">→</button></div></div>
-<p id="status" role="status">กำลังเปิดแผนที่</p>
-</section>
-<aside>
-<h2>แผนที่โซน</h2>
-<canvas id="map" width="295" height="340" aria-label="แผนที่สแกนและตำแหน่งผู้เดิน"></canvas>
-<div class="legend">สีเข้มแสดงแนวเดิน สีจางแสดงขอบเขตสแกน</div>
-<div class="route-controls">
-<label for="destination">เลือกจุดหมาย</label>
-<select id="destination"></select>
-<button id="jump">ไปยังโซน</button>
-<div class="actions"><button id="guide">เดินตามเส้นทาง</button><button id="stop" disabled>หยุด</button></div>
-</div>
-<p class="help">เดินด้วย WASD หรือปุ่มลูกศรบนจอ ลากฉากเพื่อหันมอง กด − เพื่อบินสูงขึ้น หรือกด T เพื่อดูทุกโซนจากด้านบน ลากเพื่อเลื่อนภาพ กด 0 เพื่อกลับมาเดิน กด F เพื่อสลับเต็มจอ</p>
-<p class="help">กด V เพื่อดูเอเชียและแอฟริกาพร้อมกัน ลากเพื่อหมุน กดปุ่มรวมทุกโซนอีกครั้งเพื่อจัดภาพใหม่ เมื่อเดินจะโหลดเฉพาะโซนใกล้ตัว</p>
-</aside>
-</main>
-<script type="module" src="./walk.js?v=all4"></script>
-</body></html>
-
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>Wild Atlas • Zoo Digital Twin V2</title>
+  <link rel="icon" href="data:," /><link rel="stylesheet" href="walk.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+  <body>
+    <main id="explorer" class="intro">
+      <div id="stage"><div id="view"></div></div>
+      <header>
+        <button id="home" aria-label="หน้าแรก">
+          <svg
+            width="38"
+            height="38"
+            viewBox="0 0 40 40"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="20" cy="20" r="16" />
+            <path d="M20 0v8m0 24v8M0 20h8m24 0h8" />
+            <path fill="currentColor" d="M26 9l-3 14-6-6Z" />
+            <path d="M14 31l3-14 6 6Z" /></svg
+          >WILD ATLAS
+        </button>
+        <div class="glass">
+          <button id="decor" aria-pressed="true">ภาพจำลอง</button
+          ><button id="present">▶ &nbsp;นำเสนอ</button
+          ><button id="fullscreen" aria-label="เต็มจอ">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg
+            ><span hidden></span>
+          </button>
+        </div>
+      </header>
+      <section id="hero">
+        <small>ZOO DIGITAL TWIN &nbsp; / &nbsp; V.02</small>
+        <h1>Wild <i>Atlas</i></h1>
+        <p>สำรวจสวนสัตว์สามมิติจากข้อมูลสำรวจจริง</p>
+        <button class="gold" id="start">เริ่มสำรวจ <b>↗</b></button
+        ><button id="pause" aria-label="หยุดภาพเคลื่อนไหว">Ⅱ</button>
+      </section>
+      <section id="info" class="glass">
+        <small id="position"></small>
+        <h2 id="place"></h2>
+        <a id="fact" target="_blank" rel="noopener"></a>
+      </section>
+      <aside class="glass">
+        <button id="fold" aria-expanded="true">แผนที่ย่อ &nbsp; −</button>
+        <div id="panel">
+          <canvas
+            id="map"
+            width="295"
+            height="340"
+            aria-label="แผนที่และตำแหน่งผู้เดิน"
+          ></canvas>
+          <select id="destination" aria-label="เลือกจุดหมาย"></select
+          ><button id="jump">ไปยังจุด</button>
+          <button id="guide">เดินตามเส้นทาง</button>
+          <div id="route"></div>
+          <a href="survey.html">พิกัดและระดับรอยต่อ ↗</a>
+        </div>
+      </aside>
+      <div id="tools" class="glass">
+        <button id="all">ทุกโซน</button><button id="drone">Drone</button
+        ><button id="orbit">Orbit</button><button id="walk">เดิน</button
+        ><button id="tour">Guided Tour</button>
+      </div>
+      <div id="zoom" class="glass">
+        <button id="zoom-in" aria-label="ซูมเข้า">+</button
+        ><button id="zoom-reset" title="คืนมุมเดิน">100%</button
+        ><button id="zoom-out" aria-label="ซูมออก">−</button>
+      </div>
+      <div class="pad">
+        <button data-key="w" aria-label="เดินหน้า">↑</button>
+        <div>
+          <button data-key="a" aria-label="ซ้าย">←</button
+          ><button data-key="s" aria-label="ถอย">↓</button
+          ><button data-key="d" aria-label="ขวา">→</button>
+        </div>
+      </div>
+      <footer>
+        <div id="hint">ลากเพื่อหมุน • เลื่อนเพื่อซูม</div>
+        <nav>
+          <button data-zone="buffalo" style="--photo: url(images/0.jpg)">
+            <em>01</em>ควายน้ำ</button
+          ><button data-zone="elephant" style="--photo: url(images/1.jpg)">
+            <em>02</em>ช้างและเก้ง</button
+          ><button data-zone="crane" style="--photo: url(images/2.jpg)">
+            <em>03</em>นกกระเรียน</button
+          ><button data-zone="africa" style="--photo: url(images/3.jpg)">
+            <em>04</em>แอฟริกา
+          </button>
+        </nav>
+      </footer>
+      <button id="stop" class="gold" disabled>Ⅱ &nbsp; หยุดทัวร์</button>
+      <div id="status" role="status">กำลังเตรียมฉาก…</div>
+    </main>
+    <section id="fallback" hidden>
+      <small>WILD ATLAS</small>
+      <h2>ไม่สามารถเปิดฉาก 3D ได้</h2>
+      <p>ตรวจการเชื่อมต่อและเปิด WebGL 2 ในเบราว์เซอร์</p>
+      <button class="gold" onclick="location.reload()">ลองอีกครั้ง</button>
+      <a href="survey.html">ข้อมูลสำรวจ ↗</a>
+    </section>
+    <script>
+      function fail() {
+        document.querySelector("main").hidden = true;
+        document.querySelector("#fallback").hidden = false;
+      }
+      const timeoutId = setTimeout(fail, 45000);
+      import("./walk.js").catch((e) => {
+        console.error(e);
+        fail();
+      });
+    </script>
+  </body>
+</html>
