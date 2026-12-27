@@ -11,10 +11,19 @@
     { "imports": { "three": "./vendor/three.module.js" } }
   </script>
   <link rel="stylesheet" href="cinema.css" />
+  <link rel="stylesheet" href="renders.css" />
   <body>
     <main id="explorer" class="intro">
       <div id="stage">
         <div id="view"></div>
+
+        <img
+          id="opening"
+          alt=""
+          src="renders/buffalo.webp"
+          fetchpriority="high"
+        />
+        <img id="cinemaPlate" alt="" hidden />
         <canvas id="dissolve" hidden></canvas>
       </div>
       <header>
@@ -55,12 +64,14 @@
         <h1>Wild <i>Atlas</i></h1>
         <p>สำรวจสวนสัตว์สามมิติจากข้อมูลสำรวจจริง</p>
         <button class="gold" id="start">เริ่มสำรวจ <b>↗</b></button
+        ><button id="galleryOpen" class="glass">ชมภาพเรนเดอร์</button
         ><button id="pause" aria-label="หยุดภาพเคลื่อนไหว">Ⅱ</button>
       </section>
       <section id="info" class="glass">
         <small id="position"></small>
         <h2 id="place"></h2>
-        <a id="fact" target="_blank" rel="noopener"></a>
+        <a id="fact" target="_blank" rel="noopener"></a
+        ><button id="zoneRender">ภาพเรนเดอร์ ↗</button>
       </section>
       <aside class="glass">
         <button id="fold" aria-expanded="true">แผนที่ย่อ &nbsp; −</button>
@@ -99,18 +110,64 @@
       <footer>
         <div id="hint">ลากเพื่อหมุน • เลื่อนเพื่อซูม</div>
         <nav>
-          <button data-zone="buffalo" style="--photo: url(images/0.jpg)">
+          <button
+            data-zone="buffalo"
+            style="--photo: url(renders/buffalo-thumb.webp)"
+          >
             <em>01</em>ควายน้ำ</button
-          ><button data-zone="elephant" style="--photo: url(images/1.jpg)">
+          ><button
+            data-zone="elephant"
+            style="--photo: url(renders/elephant-thumb.webp)"
+          >
             <em>02</em>ช้างและเก้ง</button
-          ><button data-zone="crane" style="--photo: url(images/2.jpg)">
+          ><button
+            data-zone="crane"
+            style="--photo: url(renders/crane-thumb.webp)"
+          >
             <em>03</em>นกกระเรียน</button
-          ><button data-zone="africa" style="--photo: url(images/3.jpg)">
+          ><button
+            data-zone="africa"
+            style="--photo: url(renders/africa-thumb.webp)"
+          >
             <em>04</em>แอฟริกา
           </button>
         </nav>
       </footer>
 
+      <dialog aria-labelledby="plateTitle" id="gallery">
+        <div id="galleryFrame">
+          <img id="plate" alt="" /><img
+            id="original"
+            alt="ภาพจากโมเดลสามมิติก่อนเรนเดอร์"
+          />
+          <div id="splitLine" hidden></div>
+        </div>
+        <div id="galleryTitle">
+          <small>ภาพเรนเดอร์จำลอง &nbsp; / &nbsp; AI</small>
+          <h2 id="plateTitle"></h2>
+        </div>
+        <button id="exitPlate" class="glass" aria-label="ปิดภาพ" autofocus>
+          ×
+        </button>
+        <div id="galleryBar">
+          <div class="plateNav">
+            <button id="prevPlate" aria-label="ภาพก่อนหน้า">‹</button
+            ><span id="count"></span
+            ><button id="nextPlate" aria-label="ภาพถัดไป">›</button>
+          </div>
+          <label
+            >เรนเดอร์<input
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              id="comparison"
+              aria-label="เลื่อนเปรียบเทียบภาพจากโมเดลและภาพเรนเดอร์"
+            />โมเดล 3D</label
+          >
+          <button class="gold" id="enterPlate">เดินชมโซนนี้ ↗</button>
+        </div>
+      </dialog>
       <section id="cinema" aria-label="นำเสนอแบบภาพยนตร์">
         <audio id="score" loop preload="none" src="./score.mp3"></audio>
         <div class="titleline">

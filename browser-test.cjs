@@ -37,6 +37,24 @@ async function test(channel, width, height) {
     await p.waitForSelector("[data-loaded*=buffalo]");
     await click("pause");
     await shot("home");
+    await click("galleryOpen");
+    for (const zone of ["buffalo", "elephant", "crane", "africa"]) {
+      await p.waitForFunction(
+        (zone) =>
+          ["plate", "original"].every((id) => {
+            const el = document.getElementById(id);
+            return el.src.includes(zone) && el.naturalWidth > 0;
+          }),
+        zone,
+      );
+      if (zone !== "africa") await click("nextPlate");
+    }
+    await p.locator("#comparison").evaluate((el) => {
+      el.value = 50;
+      el.dispatchEvent(new Event("input"));
+    });
+    assert(await p.isVisible("#splitLine"));
+    await click("prevPlate", "exitPlate");
     await click("pause", "start");
     await p.waitForFunction(
       () =>

@@ -1,3 +1,4 @@
+import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js";
 import { habitat, water } from "./habitat.js";
 import { finish } from "./landscape.js";
@@ -543,6 +544,14 @@ map.onclick = (e) => {
 };
 const itinerary = ["buffalo", "deer", "elephant", "crane", "africa"];
 
+setupRenders(
+  zones,
+  (id) => {
+    visit(id);
+    setLevel(0);
+  },
+  () => modelId(person.zone),
+);
 const cinema = makeCinema({
   camera,
   scene,
@@ -588,6 +597,9 @@ function updateCamera(dt) {
   if (ready && (!paused || !intro)) time += dt;
   camera.far = 3200;
   if (intro) {
+    $("opening").style.opacity = art.group.visible
+      ? 1 - T.MathUtils.smoothstep(time, 4, 5.6)
+      : 0;
     const a = 0.48 + Math.sin(time * 0.11) * 0.42;
     camera.position.set(
       56 + Math.sin(a) * 54,
@@ -951,6 +963,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.12, (now - last) / 1000);
   last = now;
+  if ($("gallery").open) return;
   if (!cinema.active) navigate(dt);
   if (now - lastStream > 230) {
     stream(now);
@@ -965,6 +978,7 @@ function frame(now) {
       : "As-Built • " + person.y.toFixed(2) + " ม.";
     $("place").textContent =
       orbit && !local ? "ภาพรวม 4 โซน" : zoneById.get(id).name;
+    $("zoneRender").hidden = orbit && !local;
     $("fact").hidden = !near || (orbit && !local);
     $("fact").textContent = facts[id][0] + " ↗";
     $("fact").href = facts[id][1];

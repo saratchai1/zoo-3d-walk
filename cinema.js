@@ -123,6 +123,10 @@ export function makeCinema({
     index = i;
     const [key, name, caption] = chapters[i >> 1];
     const walk = i % 2;
+
+    const plate = $("cinemaPlate");
+    plate.hidden = true;
+    if (!walk && key !== "deer") plate.src = "renders/" + key + ".webp";
     visit(key, true);
     if (!walk) drawPlan(key);
     if (walk) setLevel(0);
@@ -169,6 +173,18 @@ export function makeCinema({
       "--visibility",
       Math.min(blend, T.MathUtils.smoothstep(length - localTime, 0, 0.48)),
     );
+
+    const img = $("cinemaPlate");
+    const visible =
+      index % 2 === 0 && key !== "deer" && img.complete && img.naturalWidth > 0;
+    const opacity = visible
+      ? 1 - T.MathUtils.smoothstep(localTime, 3.0, 4.2)
+      : 0;
+    img.hidden = opacity === 0;
+    img.style.opacity = opacity;
+    root.classList.toggle("rendered", opacity > 0.5);
+    $("kind").textContent =
+      opacity > 0.5 ? "ภาพเรนเดอร์จำลอง" : index % 2 ? "เดินชม" : "แผนที่และจุดชม";
     const [x, y, z] = data.zones[key].spawn;
     const walk = index % 2;
     camera.fov = walk
@@ -302,6 +318,7 @@ export function makeCinema({
     stop() {
       camera.fov = defaultFov;
       camera.updateProjectionMatrix();
+      $("cinemaPlate").hidden = true;
       active = playing = false;
       music.pause();
       fade.width = 1;
