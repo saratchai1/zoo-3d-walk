@@ -73,11 +73,11 @@ main.show:before {
   left: var(--gutter);
   top: 44%;
   transform: translateY(-50%);
-  width: min(15vw, 32vh);
+  width: min(13vw, 29vh);
   background: #0c211ff0;
   border-radius: 7px;
   border: 1px solid #ffe8af91;
-  padding: 1vw 0.5vw;
+  padding: 0.65vw;
   box-shadow: 0 6px 28px #04132540;
 }
 .callout {
@@ -211,7 +211,7 @@ main.show:before {
 }
 @media (max-aspect-ratio: 1/1) {
   #overview {
-    width: 24vw;
+    width: 22vw;
     top: 24%;
   }
   #subtitle {

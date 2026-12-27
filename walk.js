@@ -1,6 +1,6 @@
 import { makeCinema } from "./cinema.js";
 import { habitat, water } from "./habitat.js";
-import { loadFile } from "./models.js";
+import { finish } from "./landscape.js";
 import * as T from "three";
 import { makeZone, dispose } from "./models.js";
 import { zones } from "./zones.js";
@@ -17,8 +17,8 @@ zoneById.get("elephant").name = "ช้าง";
 zoneById.set("deer", { id: "deer", name: "เก้ง", color: "#ffac82" });
 const modelId = (id) => (id === "deer" ? "elephant" : id);
 const scene = new T.Scene();
-scene.background = new T.Color(0xb9d0c9);
-scene.fog = new T.FogExp2(0xb9d0c9, 0.0035);
+scene.background = new T.Color(0xdbdfde);
+scene.fog = new T.FogExp2(0xdbdfde, 0.0035);
 const camera = new T.PerspectiveCamera(65, 1, 0.08, 650);
 camera.rotation.order = "YXZ";
 let renderer;
@@ -39,7 +39,7 @@ renderer.setPixelRatio(
 );
 renderer.outputColorSpace = T.SRGBColorSpace;
 renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.02;
 $("view").append(renderer.domElement);
 new ResizeObserver(() => {
   const { clientWidth: w, clientHeight: h } = $("view");
@@ -48,8 +48,8 @@ new ResizeObserver(() => {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
 }).observe($("view"));
-scene.add(new T.HemisphereLight(0xdff4ff, 0x978465, 1.7));
-const sun = new T.DirectionalLight(0xffe5b7, 3.25);
+scene.add(new T.HemisphereLight(0xd7eeff, 0x9b8764, 1.58));
+const sun = new T.DirectionalLight(0xffebcc, 3.6);
 sun.position.set(-80, 140, -90);
 
 scene.add(sun, sun.target);
@@ -220,9 +220,15 @@ function stream(now) {
               4,
               renderer.capabilities.getMaxAnisotropy(),
             );
-          if (m.material.color?.getHex() !== 0x456c64) return;
+          if (
+            m.material.map ||
+            m.isInstancedMesh ||
+            !m.material.isMeshStandardMaterial
+          )
+            return;
           const mat = m.material.clone();
-          water(mat);
+          if (m.material.color?.getHex() === 0x456c64) water(mat);
+          else finish(mat);
 
           m.userData.original = m.material;
           m.userData.pretty = mat;
@@ -236,9 +242,6 @@ function stream(now) {
           if (!ready) {
             ready = true;
             clearTimeout(timeoutId);
-            loadFile("africa/trees_lib.glb")
-              .then(art.forest)
-              .catch(console.warn);
           }
         }
       })
@@ -431,8 +434,8 @@ function visit(zone, keep = false) {
   const [x, y, z] = data.zones[zone].spawn;
   Object.assign(person, { x, y, z, zone });
   height = y + 1.65;
-  yaw = zone === "africa" ? -2.85 : -Math.PI * 0.75;
-  pitch = zone === "deer" ? -0.24 : -0.08;
+  yaw = zone === "africa" ? -2.95 : zone === "deer" ? -0.78 : -Math.PI * 0.75;
+  pitch = zone === "buffalo" ? -0.23 : zone === "deer" ? -0.395 : -0.08;
   local = orbit = true;
   azimuth = -0.42;
   tilt = 0.98;
@@ -549,7 +552,6 @@ const cinema = makeCinema({
   nav,
   visit,
   setLevel,
-  map,
   facts,
   states,
   modelId,

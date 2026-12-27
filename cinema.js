@@ -19,7 +19,7 @@ export function makeCinema({
   nav,
   visit,
   setLevel,
-  map,
+
   facts,
   states,
   modelId,
@@ -30,6 +30,51 @@ export function makeCinema({
     slider = $("timeline"),
     music = $("score");
   const mapCtx = $("overview").getContext("2d");
+
+  // Draw the surveyed footprints once per chapter. No inferred paths between zones.
+  function drawPlan(active) {
+    const c = mapCtx;
+    const scale = 1.56;
+    const px = (x) => 94 + x * scale,
+      pz = (z) => 115 + z * scale;
+    c.canvas.width = 484;
+    c.canvas.height = 706;
+    c.strokeStyle = "#b4a675";
+    c.lineWidth = 2;
+    c.strokeRect(10, 10, 464, 686);
+    for (const { id, rows } of nav.surfaces) {
+      c.fillStyle = id === active ? "#678273" : "#354d42";
+      for (const [x, z] of data.footprints[id]) c.fillRect(px(x), pz(z), 3, 3);
+      c.fillStyle = id === active ? "#f8dd95" : "#a6b9a1";
+      for (const [x, z] of rows) c.fillRect(px(x), pz(z), 1.8, 1.8);
+    }
+    c.font = "bold 27px Tahoma";
+    c.fillStyle = "#f7dc98";
+    c.fillText("N ↑", 389, 54);
+    chapters.forEach(([key, name], i) => {
+      const [x, , z] = data.zones[key].spawn;
+      const a = px(x),
+        b = pz(z);
+      c.beginPath();
+      c.arc(a, b, key === active ? 28 : 17, 0, 2 * Math.PI);
+      c.fillStyle = key === active ? "#ffe1a3" : "#14262a";
+      c.fill();
+      c.strokeStyle = "#eacf8f";
+      c.lineWidth = 2;
+      c.stroke();
+      c.fillStyle = key === active ? "#102525" : "#f4ddb2";
+      c.font = "bold 20px Arial";
+      c.textAlign = "center";
+      c.fillText(String(i * 2 + 1).padStart(2, "0"), a, b + 7);
+      c.textAlign = "left";
+      c.font = "bold 27px Tahoma";
+      c.lineWidth = 7;
+      c.strokeStyle = "#14262a";
+      c.strokeText(name, a + 29, b + 8);
+      c.fillStyle = "#fff5d4";
+      c.fillText(name, a + 29, b + 8);
+    });
+  }
   const defaultFov = camera.fov;
   const scratch = new T.Vector3();
   let index = -1,
@@ -79,6 +124,7 @@ export function makeCinema({
     const [key, name, caption] = chapters[i >> 1];
     const walk = i % 2;
     visit(key, true);
+    if (!walk) drawPlan(key);
     if (walk) setLevel(0);
     root.classList.toggle("ground", !!walk);
     $("number").textContent = String(i + 1).padStart(2, "0");
@@ -105,7 +151,7 @@ export function makeCinema({
     el.style.top = y * 100 + "%";
     el.classList.toggle(
       "leftward",
-      id === "detail" || index === 1 || index === 9,
+      id === "detail" || index === 3 || index === 9,
     );
     el.classList.toggle("below", !up);
   }
@@ -133,15 +179,19 @@ export function makeCinema({
             (2 * Math.atan(0.49 / camera.aspect) * 180) / Math.PI,
           ),
         )
-      : defaultFov;
+      : camera.aspect > 1
+        ? 54
+        : defaultFov;
     const center = new T.Vector3(x, y, z);
     const actor = art.group.getObjectByName("actor-" + key);
     const target = actor?.position.clone();
     if (walk) {
-      const yaw = key === "africa" ? -2.85 : -Math.PI * 0.75;
+      const yaw =
+        key === "africa" ? -2.95 : key === "deer" ? -0.78 : -Math.PI * 0.75;
       // Replaying small steps from spawn makes scrubbing deterministic.
       Object.assign(person, { x, y, z, zone: key });
-      const travel = u * (key === "deer" ? 0.35 : 1.05);
+      const travel =
+        u * (key === "deer" ? 0.22 : key === "buffalo" ? 0.45 : 1.05);
       for (let s = 0; s < travel; s += 0.1) {
         const d = Math.min(s + 0.1, travel);
         const a = x - Math.sin(yaw) * d,
@@ -156,7 +206,13 @@ export function makeCinema({
         person.z,
       );
       camera.rotation.set(
-        key === "deer" ? -0.26 : key === "africa" ? 0.045 : -0.08,
+        key === "buffalo"
+          ? -0.27
+          : key === "deer"
+            ? -0.47
+            : key === "africa"
+              ? 0.085
+              : -0.08,
         (camera.aspect < 0.86 && target
           ? Math.atan2(person.x - target.x, person.z - target.z)
           : yaw) +
@@ -173,27 +229,28 @@ export function makeCinema({
           africa: 2.7,
         }[key];
     } else {
-      const angle = -0.42 + 0.28 * u;
-      const r = (59 - 7 * u) / Math.min(1, Math.max(0.66, camera.aspect));
+      const angle =
+        {
+          buffalo: 0.04,
+          deer: -0.28,
+          elephant: -0.66,
+          crane: -0.2,
+          africa: -0.16,
+        }[key] +
+        (u - 0.5) * 0.23;
+      const r = (54 - 6 * u) / Math.min(1, Math.max(0.66, camera.aspect));
       camera.position.set(
         x + r * Math.sin(angle),
-        y + r * 0.67,
+        y + r * 0.65,
         z + r * Math.cos(angle),
       );
+      if (key === "africa") center.z -= 12;
       camera.lookAt(center);
-
-      mapCtx.clearRect(0, 0, map.width, map.height);
-      mapCtx.drawImage(map, 0, 0);
-      mapCtx.strokeStyle = "#ffe2a0";
-      mapCtx.lineWidth = 3;
-      mapCtx.beginPath();
-      mapCtx.arc(46 + x * 0.76, 49 + z * 0.78, 14, 0, 2 * Math.PI);
-      mapCtx.stroke();
     }
     camera.far = 3200;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    scene.fog.density = walk ? 0.004 : 0.0025;
+    scene.fog.density = walk ? 0.0055 : 0.004;
     pin("target", walk ? target : center, true);
     pin("detail", walk ? null : secondary(key), false);
   }
