@@ -1,3 +1,4 @@
+import portal from "./mvs-f.js";
 import { cad } from "./cad-data.js";
 import * as T from "three";
 
@@ -324,12 +325,14 @@ export function reconstruct() {
       const a = (i * Math.PI) / 48;
       return [x + rx * Math.cos(a), y + ry * Math.sin(a)];
     });
+  // The overview clip shows a raised centre. Retain the existing GLB
+  // roof reference (13.09 m) as a conservative cap on the video fit.
   const hall = ellipse(224, 97, 53, 45);
   wall("Auditorium", hall, -2, 9.4, glass);
   wall("Auditorium band", hall, 9.4, 10, clad);
   const crown = ellipse(224, 97, 2, 2);
-  ribbon("Radial roof", hall, crown, 10, 12.3, photo);
-  cap("Skylight", crown, 12.3, glass);
+  ribbon("Radial roof", hall, crown, 10, 13.09, finish(0x80665a));
+  cap("Skylight", crown, 13.09, glass);
   // 0017: projecting apron, radial seams, two opposed tapered skylights.
   const apron = ellipse(224, 97, 61, 53);
   ribbon("Entry canopy", hall, apron, 8.4, 7.35, photo);
@@ -345,15 +348,15 @@ export function reconstruct() {
       "Radial seam",
       [radial(a - 0.003, 0.05), radial(a - 0.003, 1)],
       [radial(a + 0.003, 0.05), radial(a + 0.003, 1)],
-      [12.35, 10.06],
-      [12.35, 10.06],
+      [13.14, 10.06],
+      [13.14, 10.06],
       bronze,
       false,
     );
   }
   for (const a of [-0.45, Math.PI - 0.45]) {
     const fan = (t, r) => radial(a + t * 0.123, r);
-    const level = (r) => 12.45 - 2.3 * r;
+    const level = (r) => 13.38 - 3.22 * r;
     for (let j = 0; j < 4; j++) {
       const l = -1 + j * 0.5,
         r = l + 0.46;
@@ -366,6 +369,17 @@ export function reconstruct() {
         panel,
         false,
       );
+    }
+    for(let j=0;j<8;j++){
+      const r0=0.24+j*0.087,r1=r0+0.087;
+      for(let k=0;k<4;k++){
+        const lo=-1+k*0.5,hi=lo+0.46;
+        const p=k%2?hi:lo,q=k%2?lo:hi;
+        ribbon("Roof truss", [fan(p,r0),fan(q,r1)],
+          [fan(p+0.042,r0),fan(q+0.042,r1)],
+          [level(r0)+0.035,level(r1)+0.035],
+          [level(r0)+0.035,level(r1)+0.035],trim,false);
+      }
     }
     for (let j = 0; j < 9; j++) {
       const f = 0.24 + j * 0.087;
@@ -748,7 +762,42 @@ export function reconstruct() {
   }
   poles("Landing truss", truss, bronze);
 
-  // Orbit Africa 00:11. Two separate portals digitised on the crop.
+  // Interpolated pool coping, using the 27 s trace and local walk-grid bends.
+  // These are architectural details only. They never feed the nav grid.
+  const bank = curve([[78.1,183.2],[77.4,184],[76,184.3],[72,183.7],
+    [71,184],[70.6,185.3],[74.7,197.5],[74.9,198.8],[74.2,199.8],
+    [64.1,200.3],[62.9,199.8],[60.8,197.4],[57.5,193.8],[55,192.3]], 120);
+  const barrier=[], railTop=[];
+  const low=[],high=[];
+  for(let i=0;i<bank.length;i++){
+    const [x,z]=bank[i], a=bank[Math.max(0,i-1)],b=bank[Math.min(i+1,bank.length-1)];
+    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    const h=0.26;
+    low.push(imagePoint([x-0.15*dz/len,z+0.15*dx/len]));
+    high.push(imagePoint([x+0.15*dz/len,z-0.15*dx/len]));
+    if(i%4===0){
+      const foot=new T.Vector3(x,h,z),top=foot.clone().setY(h+0.77);
+      beam(barrier,foot,top,0.038);
+      if(railTop.length)for(const rise of [0.32,0.54,0.76])
+        beam(barrier,railTop.at(-1).clone().setY(h+rise),foot.clone().setY(h+rise),rise>0.7?0.031:0.012);
+      railTop.push(foot);
+    }
+  }
+  ribbon("Pool coping",low,high,0.36,0.36,trim,false);
+  for(const edge of [low,high])ribbon("Pool kerb",edge,edge,-0.41,0.36,stone,false);
+  poles("Pool protection",barrier,bronze);
+
+  // Africa 10.00–11.00 s. Visible surfaces come from five-view stereo.
+  // Fill occluded backs and supports separately beneath the observed faces.
+  const surface = new T.BufferGeometry();
+  surface.setAttribute("position",new T.Float32BufferAttribute(portal.p,3));
+  surface.setAttribute("uv",new T.Float32BufferAttribute(new Float32Array(portal.p.length/3*2),2));
+  surface.setAttribute("color",new T.Float32BufferAttribute(portal.c.map(v=>Math.pow(v/255,2.2)),3));
+  surface.setIndex(portal.t);
+  surface.computeVertexNormals();
+  const shell = new T.Mesh(surface,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  shell.name="MVS • Africa rock faces";
+  group.add(shell);
   const strata = [0x975647,0x9e5b4a,0xa66453,0x87483d].map(c=>finish(c));
   const block = new T.DodecahedronGeometry(1,0);
   block.setIndex(Array.from({length:block.attributes.position.count},(_,i)=>i));
@@ -764,17 +813,17 @@ export function reconstruct() {
     rock.updateMatrix();
     pieces[seed%4].push(rock.matrix);
   }
-  for(const [u,v,w,k] of [[475,90,487,75],[496,100,499,84]]){
-    const at=(t,y)=>world([u+(w-u)*t,v+(k-v)*t],y);
+  for(const [u,v,w,k,h] of [[196,179,188,172.5,4.95],[193,185.3,181,184.6,5.7]]){
+    const at=(t,y)=>new T.Vector3(u+(w-u)*t,y*h/5.7,v+(k-v)*t);
     for(const t of [0.12,0.88]){
       for(let j=0;j<8;j++){
         const r=0.16+0.025*Math.cos(j*4+t);
-        outcrop(at(t-r,0.32+j*0.68),at(t+r,0.32+j*0.68),0.69,1.43+0.17*Math.cos(j*3),j);
+        outcrop(at(t-r,0.32+j*0.68),at(t+r,0.32+j*0.68),0.69,1.22+0.17*Math.cos(j*3),j);
       }
     }
-    outcrop(at(0,4.78),at(1,4.78),0.98,1.35,1);
+    outcrop(at(0,4.78),at(1,4.78),0.83,1.15,1);
     for(let j=0;j<8;j++)
-      outcrop(at(j/8-0.05,5.21),at(j/8+0.18,5.21),0.52+0.15*Math.cos(j),1.18,j);
+      outcrop(at(j/8-0.05,5.08),at(j/8+0.18,5.08),0.39+0.15*Math.cos(j),1.18,j);
   }
   pieces.forEach((matrices,i)=>{
     const rocks=new T.InstancedMesh(block,strata[i],matrices.length);
