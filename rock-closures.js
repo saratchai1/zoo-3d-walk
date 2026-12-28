@@ -23,7 +23,7 @@ export function closeRocks(group, enabled = true) {
 }
 
 async function load(layer, group) {
-  const response = await fetch(new URL("./africa-rocks.bin", import.meta.url));
+  const response = await fetch(new URL("./africa-rocks.bin?v=22", import.meta.url));
   if (!response.ok) throw Error(response.status);
   const data = await response.arrayBuffer();
   const view = new DataView(data);
@@ -32,8 +32,8 @@ async function load(layer, group) {
     offset += 4;
     return view.getUint32(offset - 4, true);
   }
-  function read(count) {
-    const values = new Uint16Array(data, offset, count);
+  function read(count, Type = Uint16Array) {
+    const values = new Type(data, offset, count);
     offset += 2 * count;
     return values;
   }
@@ -41,7 +41,7 @@ async function load(layer, group) {
     const id = String(uint()).padStart(3, "0");
     const count = uint(), indices = uint();
     const geometry = new T.BufferGeometry();
-    geometry.setAttribute("position", new T.BufferAttribute(Float32Array.from(read(count * 3), v => v * .01), 3));
+    geometry.setAttribute("position", new T.BufferAttribute(Float32Array.from(read(count * 3, Int16Array), v => v * .01), 3));
     geometry.setAttribute("color", new T.BufferAttribute(read(count * 3), 3, true));
     geometry.setIndex(new T.BufferAttribute(read(indices), 1));
     geometry.computeVertexNormals();

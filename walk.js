@@ -1,12 +1,12 @@
-import { closeRocks } from "./rock-closures.js";
+import { closeRocks } from "./rock-closures.js?v=22";
 import { evening } from "./evening.js?v=pb21";
 import { drawingOverlay } from "./cad-view.js";
-import { gardens } from "./gardens.js?dec23";
+import { gardens } from "./gardens.js?rock22";
 import { reconstruct, syncProxies } from "./reconstruction.js?pb21";
 import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js?v=r18d";
 import { habitat, water } from "./habitat.js?r18d";
-import { finish } from "./landscape.js?lagoon1";
+import { finish } from "./landscape.js?rock22";
 import * as T from "three";
 import { makeZone, dispose } from "./models.js?r18d";
 import { zones } from "./zones.js";

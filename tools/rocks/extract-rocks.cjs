@@ -24,12 +24,14 @@ const root = resolve(process.argv[2] || '.');
       const { makeZone } = await import('./models.js');
       const { zones } = await import('./zones.js');
       const africa = await makeZone(zones.find(z => z.id === 'africa'), undefined, false);
-      for (let id=1; id<=4; id++) {
-        const m = africa.getObjectByName('ROCK__ROCK_00'+id);
+      const pieces = [];
+      africa.traverse(m => { if (m.isMesh && /^ROCK__ROCK_[0-9]+$/.test(m.name)) pieces.push(m); });
+      for (const m of pieces) {
+        const id = Number(m.name.split('_').pop());
         const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
         const { position, color } = g.attributes;
         const rgb = Float32Array.from({length:position.array.length},(_,i)=>color.getComponent(Math.floor(i/3),i%3));
-        const buf = new Uint8Array(await new Blob([new Uint32Array([id, rgb.length]),position.array,rgb]).arrayBuffer());
+        const buf = new Uint8Array(await new Blob([new Uint32Array([id, rgb.length, g.index.count]),position.array,rgb,new Uint32Array(g.index.array)]).arrayBuffer());
         for (let i=0;i<buf.length;i+=30000) await window.chunk(btoa(String.fromCharCode(...buf.subarray(i,i+30000))));
       }
     });

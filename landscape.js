@@ -86,14 +86,22 @@ export function finish(mat, kind = "stone", clock) {
  diffuseColor.rgb=silt*(.5+.68*grit+.26*clay)*(.64+.36*smoothstep(-1.,0.,world.y));
  normal=normalize(normal+vec3(dFdx(grit),dFdy(grit),0.)*.22);`,
       sandstone: `
- float grain=texture2D(grainTex,p*.14).r;
- float sediment=texture2D(grainTex,world.xz*.012).r;
- float strata=sin(world.y*13.+1.5*sediment+0.6*grain);
+ // December drone palette, with a rose seam along the service building.
+ float grit=texture2D(grainTex,p*.165).r;
+ float sediment=texture2D(grainTex,p*.011).r;
+ float stain=texture2D(grainTex,p*.0027).r;
+ float heightBand=world.y+.057*world.x+.12*sin(world.z*1.2)+.16*sediment;
+ float strata=sin(heightBand*8.+.34*grit);
+ float fissure=1.-smoothstep(.015,.105,abs(fract(heightBand*.67)-.5));
+ float rose=(1.-smoothstep(2.1,3.8,abs(world.z-85.+.18*(world.x-161.))))
+            *(1.-smoothstep(7.,9.,abs(world.x-162.)));
  float lum=dot(diffuseColor.rgb,vec3(.28,.58,.14));
- vec3 oxide=vec3(1.32,.81,.65)*lum;
- diffuseColor.rgb=mix(diffuseColor.rgb,oxide,.54)*(.73+.19*grain+.05*strata);
- diffuseColor.rgb*=mix(.58,1.,smoothstep(-.7,1.8,world.y));
- normal=normalize(normal+vec3(dFdx(grain),dFdy(grain),0.)*.12);`,
+ vec3 clay=mix(vec3(.43,.218,.143),vec3(.46,.285,.215),smoothstep(.27,.72,stain));
+ clay=mix(clay,vec3(.45,.274,.315),rose*.90);
+ float relief=.78+.24*grit+.21*sediment+.05*strata-.15*fissure;
+ diffuseColor.rgb=clay*(.46+1.94*clamp(lum,.028,.50))*relief;
+ diffuseColor.rgb*=mix(.51,1.,smoothstep(.15,2.55,world.y+.5*sediment));
+ normal=normalize(normal+vec3(dFdx(relief),dFdy(relief),0.)*.46);`,
       thatch: `
  vec2 hub=world.z<117.25?vec2(143.7,112.9):vec2(138.6,121.3);
  vec2 radial=world.xz-hub;

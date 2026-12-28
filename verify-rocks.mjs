@@ -14,7 +14,7 @@ while (pos < data.length) {
   assert(vertices >= 3 && vertices <= 65536 && count > 0 && count % 3 === 0);
   ids.push(id);
   for (let i = 0; i < vertices; i++, pos += 6) {
-    const [x, y, z] = [0, 2, 4].map(k => data.readUInt16LE(pos + k) / 100);
+    const [x, y, z] = [0, 2, 4].map(k => data.readInt16LE(pos + k) / 100);
     assert(x > 100 && x < 220 && y < 35 && z > 20 && z < 160);
   }
   pos += 6 * vertices;
@@ -23,4 +23,6 @@ while (pos < data.length) {
   console.log("Africa rock", id, vertices, "vertices", count / 3, "faces");
 }
 assert.equal(pos, data.length);
-assert.deepEqual(ids.sort(), [1, 2, 3, 4]);
+assert.equal(new Set(ids).size, ids.length);
+assert.equal(ids.length, 49);
+for (const n of [1,2,3,4,5,7,10,22]) assert(ids.includes(n));

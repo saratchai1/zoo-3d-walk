@@ -372,6 +372,8 @@ export function gardens(derived) {
     g.traverse((o) => {
       const mat = o.material;
       if (!o.isMesh || o.isInstancedMesh || !mat || observed.has(mat)) return;
+      // Preserve sandstone shader on the scan and its matching inferred crown.
+      if (g.name === "africa" && o.name.startsWith("ROCK__")) return;
       observed.add(mat);
       if (mat.color?.getHex() === 0x456c64) {
         if (o.userData.pretty) pools.add(o);
