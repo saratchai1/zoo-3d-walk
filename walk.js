@@ -1,7 +1,7 @@
-import { evening } from "./evening.js?v=match18";
+import { evening } from "./evening.js?v=detail19";
 import { drawingOverlay } from "./cad-view.js";
 import { gardens } from "./gardens.js?dec23";
-import { reconstruct, syncProxies } from "./reconstruction.js?match18";
+import { reconstruct, syncProxies } from "./reconstruction.js?detail19";
 import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js?v=r18d";
 import { habitat, water } from "./habitat.js?r18d";

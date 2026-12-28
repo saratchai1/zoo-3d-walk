@@ -97,8 +97,8 @@ export function precinct(T, root, world, arc, tilt) {
   });
   const brass = 0xb39060,
     white = 0xe0ddd1,
-    dark = 0x364748,
-    roof = 0xb05f4d;
+    dark = 0x8d9793,
+    roof = 0xc2634b;
   const glow = mat(0xdeb17b, { emissive: 0xff9b42, emissiveIntensity: 0 });
   const windowMat = mat(0x334747, {
     roughness: 0.29,
@@ -115,9 +115,10 @@ export function precinct(T, root, world, arc, tilt) {
     [373, 98],
     [419, 141],
     [431, 249],
-    [446, 270],
-    [460, 328],
-    [440, 362],
+    [445, 279],
+    [455, 320],
+    [448, 369],
+    [435, 379],
     [395, 350],
     [347, 331],
     [287, 320],
@@ -134,11 +135,14 @@ export function precinct(T, root, world, arc, tilt) {
       .slice(0, -1);
   const rim = loop(pond, 0.16, 112),
     cen = P(325, 250, 0);
-  const toe = rim.map((p) => p.clone().lerp(cen, 0.044).setY(-1.08));
+  const toe = rim.map((p,i) => p.clone().lerp(cen, .033+.008*Math.sin(i*1.31)+.006*Math.sin(i*.51)).setY(-1.08));
   const land = [
     [65, 39],
-    [216, 42],
-    [435, 46],
+    [216, 8],
+    [252, 7],
+    [421, 35],
+    [539, 50],
+    [636, 52],
     [678, 65],
     [727, 100],
     [727, 382],
@@ -156,7 +160,7 @@ export function precinct(T, root, world, arc, tilt) {
     edge.map((p) => p.clone().setY(-2)),
     mat(0x68583e),
   );
-  stitch("Pavilion bank", rim, toe, mat(0x8c784e));
+  stitch("Pavilion bank", rim, toe, mat(0x5b5230));
   poly("Pavilion pond", toe, [], mat(0x214e50));
   const circle = (x, z, r, h, n = 96) =>
     Array.from({ length: n }, (_, i) =>
@@ -175,8 +179,12 @@ export function precinct(T, root, world, arc, tilt) {
   box("Gallery plinth", 0xbdb9ad, 0, 0.3, 0, 41.3, 1.35, 41.3);
   box("Gallery floor", white, 0, 1.05, 0, 41.6, 0.18, 41.6);
   // Clear perimeter glazing above the colonnade and a recessed central hall.
-  box("Gallery ceiling",0x3d3431,0,12.52,0,29,.21,29);
-  box("Roof glazing",glass,0,13.16,0,40.8,.08,40.8);
+  box("Gallery ceiling",0x2a1b18,0,12.52,0,29,.21,29);
+  // Only the peripheral canopy is glazed. Keep sightlines into the tiers.
+  for(const sign of [-1,1]){
+    box("Roof glazing",glass,0,13.16,sign*17.55,40.8,.08,5.7);
+    box("Roof glazing",glass,sign*17.55,13.16,0,5.7,.08,29.4);
+  }
   for(const sign of [-1,1]){
     bar("Glass hip",dark,pos(15*sign,13.51,15),pos(20.4*sign,13.51,20.4),.06);
     bar("Glass hip",dark,pos(15*sign,13.51,-15),pos(20.4*sign,13.51,-20.4),.06);
@@ -230,7 +238,7 @@ export function precinct(T, root, world, arc, tilt) {
       row("Ceiling frames", 0x9da9a0, i, 0, 13.37, s, 2 * s, 0.045, 0.067);
     for (const y of [1.18, 4.16, 7.14, 10.12, 13.1])
       row("Transoms", dark, i, 0, y, 20.44, 40.88, 0.08, 0.095);
-    row("Canopy rim", brass, i, 0, 13.47, 20.43, 41, 0.13, 0.16);
+    row("Canopy rim", 0xb1b4ab, i, 0, 13.47, 20.43, 41, 0.13, 0.16);
     for (let j = -3; j <= 3; j++) {
       if (k === 0 && j === 0) continue;
       for (let h = 0; h < 6; h++)
@@ -253,21 +261,21 @@ export function precinct(T, root, world, arc, tilt) {
       [r, -r],
     ].map(([x, z]) => pos(x, h, z));
   const copper = mat(roof, { metalness: 0.19, roughness: 0.54 });
-  const ridges = mat(0xd27b52);
+  const ridges = mat(0x8e3f30);
   for (let j = 0; j < 9; j++) {
     const r = [15.4,12.25,10.45,8.55,7.15,5.95,4.67,3.55,2.35][j],
       h = [14.18,15.28,16.35,17.42,18.48,19.59,20.73,22.04,23.37][j];
     stitch(
       "Copper tier",
       sq(r, h),
-      sq(r - (j === 0 ? 2.1 : .52), h + .11),
+      sq(r - (j === 0 ? 2.54 : .9), h + .11),
       copper,
     );
-    stitch("Folded eave", sq(r, h), sq(r, h - 0.48), ridges);
+    stitch("Folded eave", sq(r, h), sq(r, h - 0.59), ridges);
     for (let k = 0; k < 4; k++) {
       const i = (k * pi) / 2;
-      if(j>0)for(const t of [-.76,0,.76])
-        row("Roof cross rails",0x944634,i,t*r,h-1.04,r+.72,.29,.37,j===1?2.5:1.75);
+      if(j>0)for(const t of [-.78,0,.78])
+        row("Roof cross rails",0xa85240,i,t*r,h-.75,r+.8,.39,.44,j===1?2.5:1.75);
       row(
         "Eave lights",
         glow,
@@ -385,25 +393,67 @@ export function precinct(T, root, world, arc, tilt) {
   };
   for(let j=0;j<576;j++){
     const [a,b]=hits(tau*j/576);
-    if(a && b && a.distanceTo(b)>.4)bar("Radial standing seam",0x675950,a,b,.063,cube);
+    if(a && b && a.distanceTo(b)>.4)bar("Radial standing seam",0x796b6b,a,b,.051,cube);
   }
   for(let i=0;i<arc.length-1;i++){
     const a=arc[i],b=arc[i+1];
     bar("Parapet cap",0xe1c6a0,topAt(...a,.59),topAt(...b,.59),.32,cube);
   }
   // Eastern service lane, traced from the visible section beside the pavilion.
-  const road=new T.CatmullRomCurve3([[371,72],[424,76],[492,82],[551,88],[596,104],[619,134],[642,183],[658,203]].map(([x,y])=>P(x,y,.21))).getPoints(62);
-  function strip(a,b,name,color){
-    const band=offset=>road.map((p,i)=>p.clone().addScaledVector(road[Math.min(62,i+1)].clone().sub(road[Math.max(0,i-1)]).cross(axis).normalize(),offset));
-    const points=band(a).concat(band(b)),ix=[];
-    for(let i=0;i<62;i++)ix.push(i,i+1,i+63,i+63,i+1,i+64);
-    surface(name,points,ix,mat(color));
+  // Ground-plane traces, 0374 and 0372. These strips never enter the walk graph.
+  function lane(guide,widths,labels,colors) {
+    const path=new T.CatmullRomCurve3(guide).getSpacedPoints(96);
+    const edgeAt=(i,w)=>path[i].clone().addScaledVector(
+      path[Math.min(96,i+1)].clone().sub(path[Math.max(0,i-1)]).cross(axis).normalize(),w);
+    for(let j=0;j<labels.length;j++){
+      const points=[],faces=[];
+      for(let i=0;i<=96;i++){
+        points.push(edgeAt(i,widths[j]),edgeAt(i,widths[j+1]));
+        const a=2*i;
+        if(i)faces.push(a-2,a-1,a,a,a-1,a+1);
+      }
+      surface(labels[j],points,faces,mat(colors[j]));
+    }
   }
-  strip(-3.2,3.2,"Service paving",0xb3a99b);
-  strip(3.2,5.35,"Road shoulder",0xc5baab);
-  for(const a of [-3,3])strip(a-.06,a+.06,"Road marking",white);
-  box("Annex",0xb2aa95,27.9,1.66,8.4,8.45,3.2,15.2);
+  const east=[[245,31],[341,52],[420,67],[539,81],[611,91],[660,93],[696,110]];
+  lane(east.map(([x,z])=>P(x,z,.235)),[-9.45,-2.8,2.8,3.06,6.1],
+    ["Perimeter soil","Service paving","Curb","Road shoulder"],[0x735d54,0x9d9086,0x6a6157,0xd8caba]);
+  lane([[584,91],[602,105],[620,135],[641,183],[658,203]].map(([x,z])=>P(x,z,.215)),
+    [-2,2],["Side walk"],[0xd1c3ad]);
+  lane([[464,387],[504,365],[547,327],[563,316]].map(([x,z])=>P(x,z,.218)),
+    [-2.9,2.9],["Court path"],[0xada39a]);
+  // Low boundary rail on the site side only.
+  function rail(guide) {
+    for(let i=1;i<guide.length;i++){
+      const a=guide[i-1],b=guide[i],n=Math.ceil(a.distanceTo(b)/3.25);
+      const lift=(p,y)=>p.clone().addScaledVector(axis,y);
+      for(let j=0;j<n;j++){
+        const p=a.clone().lerp(b,j/n),q=a.clone().lerp(b,(j+1)/n);
+        bar("Boundary post",0x938e83,p,lift(p,1.86),.14,cube);
+        for(const h of [.18,1.68])bar("Rail",0x615f5a,lift(p,h),lift(q,h),.12,cube);
+        for(let k=1;k<=5;k++){
+          const s=p.clone().lerp(q,k/6);
+          bar("Rail picket",0x525857,lift(s,.2),lift(s,1.68),.052,cube);
+        }
+      }
+    }
+  }
+  rail([[252,9],[421,37],[539,52],[636,54],[678,67]].map(([x,z])=>P(x,z,.2)));
+  const rear=[[91,-52],[182,-54],[299,-48],[390,-45]];
+  rail(rear.map(p=>world(p,.18)));
+  poly("Rear verge",rear.concat([[390,0],[91,0]]).map(p=>world(p,.167)),[],mat(0x697344));
+  lane([[97,-35],[182,-36],[299,-31],[388,-29]].map(p=>world(p,.21)),[-3.8,3.8],
+    ["Rear access"],[0x998c7c]);
+    box("Annex",0xb2aa95,27.9,1.66,8.4,8.45,3.2,15.2);
   box("Annex cap",0xd2cabc,27.9,3.3,8.4,8.6,.19,15.4);
+  for(const side of [-1,1]){
+    box("Annex coping",0x74685e,27.9+side*4.22,3.47,8.4,.18,.32,15.4);
+    box("Annex coping",0x74685e,27.9,3.47,8.4+side*7.6,8.5,.32,.18);
+    for(let z=2;z<16;z+=2.55)
+      box("Annex pilaster",0x827b6c,27.9+side*4.23,1.7,z,.19,3.14,.2);
+  }
+  for(let u=25;u<32;u+=2.4)
+    box("Annex vents",0x4c5052,u,2,16,.64,.78,.12);
   // Angular spacing and canopy supports on the circular hall.
   const radial = (a, f, y) =>
     world([224 + 53 * f * Math.cos(a), 97 + 45 * f * Math.sin(a)], y);
@@ -412,7 +462,7 @@ export function precinct(T, root, world, arc, tilt) {
       b = (tau * (j + 1)) / 96;
     bar(
       "Drum fins",
-      0x9a774e,
+      0x574238,
       radial(a, 1.006, 0.65),
       radial(a, 1.006, 8.45),
       0.105,
@@ -475,6 +525,8 @@ export function precinct(T, root, world, arc, tilt) {
       0.21,
       cube,
     );
+    for(const y of [2.3,5.4,7.8])
+      bar("Wing transoms",0x574439,world(a,y),world(b,y),.18,cube);
     bar("Gallery strip", glow, world(a, 9.52), world(b, 9.52), 0.18, cube);
     for (const f of [0, 0.33, 0.66]) {
       const p = a.map((x, k) => x + (b[k] - x) * f);
@@ -545,11 +597,19 @@ export function precinct(T, root, world, arc, tilt) {
         z + ((b - z) * i) / count + rand() * 18 - 9,
       ]);
   }
+  // Clumps along the curved beds, kept clear of the central bridge.
+  for(const line of [[[506,344],[495,313],[499,288],[518,256]],[[528,219],[556,189],[606,185]],[[580,105],[543,108],[518,117]],[[248,332],[335,349],[408,365]],[[308,185],[325,142],[317,100]]]){
+    const path=new T.CatmullRomCurve3(line.map(([x,z])=>new V(x,0,z)));
+    for(const p of path.getSpacedPoints(12))sites.push([p.x+rand()*14-7,p.z+rand()*14-7]);
+  }
   for (const [u, v] of sites) {
     if (u > 448 && u < 592 && Math.abs(v - 201 - (u - 462) * 0.54) < 19)
       continue;
-    if(u>325 && u<548 && v<133)continue;
-    const h = u>440 && u<612 && v<340 ? 2.1+rand()*3.1 : 4.7+rand()*4;
+    if(u>325 && u<530 && v<133)continue;
+    if(u>240 && v<Math.min(105,0.17*u+3))continue;
+    if(u>450 && u<546 && Math.abs(v-387+(u-464)*.72)<12)continue;
+    if(u>570 && v<160 && Math.abs(v-105-(u-602)*1.7)<16)continue;
+    const h = u>440 && u<612 && v<340 ? 1.4+rand()*3.2 : 4.7+rand()*4;
     add("West trunks", pole, 0x604835, P(u, v, h * 0.39), 0.23, h * 0.78, 0.23);
     for (let i = 0; i < 3; i++) {
       const p = P(u, v, h * (0.7 + rand() * 0.3));
@@ -575,6 +635,19 @@ export function precinct(T, root, world, arc, tilt) {
   }
   for(let i=0;i<=22;i++)
     bar("Return mullions",0x816849,endPoint(i/22,2),endPoint(i/22,8.7),.095);
+  for(let j=0;j<26;j++){
+    const u=103+j*10.5,h=1.3+rand()*2;
+    add("West trunks",pole,0x584430,world([u,-46+.018*(u-103)+rand()*3],.39*h),.12,h*.78,.12);
+  }
+  // Broken line of marginal vegetation, avoiding the pavilion footprint.
+  for(let i=0;i<570;i++){
+    const j=Math.floor(rand()*rim.length);
+    const a=rim[j].clone().lerp(rim[(j+1)%rim.length],rand());
+    if(a.distanceTo(origin)<27)continue;
+    const p=a.lerp(cen,.026+rand()*.057);
+    const r=.14+rand()*.64;
+    add("Water margin",green,[0x596025,0x393d19,0x686728][i%3],p.setY(-1.03+rand()*.06),r,.08,r*.64,rand()*6);
+  }
   for (const { name, geo, material, ms } of batches.values()) {
     if (!geo.index)
       geo.setIndex(

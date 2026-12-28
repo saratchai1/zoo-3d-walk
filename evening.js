@@ -1,17 +1,34 @@
-import { crown, finish } from "./landscape.js?lagoon1";
+import { crown, finish } from "./landscape.js?detail19";
 import * as T from "three";
 
 // The light is an illustration inspired by DJI 0065/66, not a solar ephemeris.
 export function evening(scene, renderer, root, sun, hemi, mobile) {
   const pond = root.getObjectByName("Pavilion pond"),
     lake = root.getObjectByName("Lake • traced shoreline");
-  finish(root.getObjectByName("West garden").material, "meadow");
+  finish(root.getObjectByName("West garden").material, "courtyard");
   finish(root.getObjectByName("Pavilion bank").material, "alluvium");
   for (const [name, type] of [
 
-    ["Radial roof", "tile"],
+    ["Radial roof", "shingle"],
+    ["Crescent roof","patina"],
+    ["Curtain glass","curtain"],
+    ["Copper tier","patina"],
+    ["Folded eave","patina"],
+    ["Service paving","stone"],
+    ["Road shoulder","patina"],
+    ["Perimeter soil","alluvium"],
+    ["Rear verge","courtyard"],
+    ["Rear access","stone"],
+    ["Forecourt paving","stone"],
+    ["Annex cap","patina"],
+    ["Entry canopy","shingle"],
+    ["Hall upper cladding","stone"],
+    ["Garden path","stone"],
+    ["Side walk","stone"],
+    ["Court path","stone"],
   ])
     finish(root.getObjectByName(name).material, type);
+  const shoreline = root.getObjectByName("Water margin");
   const foliage = new T.Group();
   let seed = 6603;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -27,7 +44,7 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
       alphaTest: 0.38,
       roughness: 1,
     }),
-    trunks.count * 17,
+    trunks.count * 25,
   );
   const cn = document.createElement("canvas");
   cn.width = cn.height = 96;
@@ -61,7 +78,7 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
     o.updateMatrix();
     shades.setMatrixAt(i, o.matrix);
     for (let j = 0; j < 5; j++) {
-      const r = Math.min(9 + rand()*6,s.y*1.68);
+      const r = Math.min(9 + rand()*6,s.y*1.26);
       o.position.set(
         p.x + rand() * 2 - 1,
         s.y + 0.6 + rand() * 1.8,
@@ -73,7 +90,7 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
       leaves.setMatrixAt(i * 5 + j, o.matrix);
       leaves.setColorAt(
         i * 5 + j,
-        new T.Color().setScalar(0.8 + rand() * 0.65),
+        new T.Color().setHSL(.12+rand()*.1,.16+rand()*.29,.59+rand()*.27),
       );
     }
   }
@@ -81,15 +98,15 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
   for (let i=0;i<trunks.count;i++) {
     trunks.getMatrixAt(i,m);
     p.setFromMatrixPosition(m);
-    for(let j=0;j<6;j++){
-      const a=rand()*6.28, r=rand()*3.9, w=1.45+rand()*2.9;
+    for(let j=0;j<10;j++){
+      const a=rand()*6.28, r=rand()*4.6, w=1.15+rand()*2.65;
       o.position.set(p.x+Math.cos(a)*r,.19+w*.2,p.z+Math.sin(a)*r);
       o.scale.set(w,w*.62,1);
       const shade=new T.Color().setScalar(.45+rand()*.53);
       for(let k=0;k<2;k++){
         o.rotation.set(-.58,a+k*1.57,0,"YXZ");
         o.updateMatrix();
-        const n=5*trunks.count+12*i+j*2+k;
+        const n=5*trunks.count+20*i+j*2+k;
         leaves.setMatrixAt(n,o.matrix);
         leaves.setColorAt(n,shade);
       }
@@ -99,7 +116,7 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
   for(const item of root.children){
     if(/^(Gallery|Glass fins|Copper|Roof cross|Bridge|Drum|Crescent|Radial|West wing)/.test(item.name))
       item.castShadow=item.receiveShadow=!mobile;
-    if(/^(West garden|Forecourt)/.test(item.name))item.receiveShadow=true;
+    if(/^(West garden|Forecourt|Rear access|Service paving|Road shoulder|Perimeter soil)/.test(item.name))item.receiveShadow=true;
   }
   leaves.layers.enable(2);
   foliage.add(leaves, shades);
@@ -206,11 +223,11 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
       vec2 uv=clip.xy/clip.w*.5+.5+vec2(ripple*.003,wave*.014);
       vec3 image=texture2D(mirrorMap,clamp(uv,.002,.998)).rgb;
       float fresnel=pow(1.-abs(dot(n,eye)),3.);
-      vec3 base=mix(vec3(.047,.048,.029),vec3(.018,.037,.054),dusk);
+      vec3 base=mix(vec3(.032,.029,.017),vec3(.018,.037,.054),dusk);
       vec3 sky=mix(vec3(.31,.47,.57),vec3(.62,.22,.11),dusk);
-      vec3 col=mix(base,mix(sky,image,weight),mix(.082,.42,dusk)+.54*fresnel);
+      vec3 col=mix(base,mix(sky,image,weight),mix(.046,.42,dusk)+.54*fresnel);
       col+=vec3(1.,.49,.16)*pow(max(0.,dot(r,normalize(vec3(-1.,.14,-.24)))),120.)*(.15+dusk*2.);
-      col+=.006*wave;
+      col+=.003*wave;
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -230,9 +247,9 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
     dusk.value = sky.material.uniforms.dusk.value = active ? 1 : 0;
     hemi.color.setHex(active ? 0xadb4e5 : 0xd7eeff);
     hemi.groundColor.setHex(active ? 0xc58d62 : 0x9b8764);
-    hemi.intensity = active ? 0.84 : 1.58;
+    hemi.intensity = active ? 0.84 : 1.91;
     sun.color.setHex(active ? 0xffab68 : 0xffebcc);
-    sun.intensity = active ? 2.15 : 3.6;
+    sun.intensity = active ? 2.15 : 3.25;
     scene.fog.color.setHex(active ? 0xe79672 : 0xdbdfde);
     for (const m of lights) m.emissiveIntensity = active ? 8 : 0;
     for (const m of windows) m.emissiveIntensity = active ? 0.85 : 0;
@@ -242,7 +259,7 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
   const look = new T.Vector3(),
     focus = new T.Vector3(201, 5, -198);
   let tick = 0;
-  const dayDir = new T.Vector3(-86, 110, -65),
+  const dayDir = new T.Vector3(62, 130, -40),
     duskDir = new T.Vector3(-135, 33, -32);
   return {
     switchLight,
@@ -251,7 +268,7 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
     },
     update(camera, time, show, planted, district) {
       foliage.visible = show && planted;
-      trunks.visible = planted;
+      trunks.visible = shoreline.visible = planted;
       button.hidden = !show;
       if (!show && active) switchLight(false);
       sky.visible = show && (active || district);

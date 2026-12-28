@@ -1,4 +1,4 @@
-import { precinct } from "./precinct.js?v=match18";
+import { precinct } from "./precinct.js?v=detail19";
 import portal from "./mvs-f.js";
 import { cad } from "./cad-data.js";
 import * as T from "three";
@@ -340,18 +340,18 @@ export function reconstruct() {
   // The overview clip shows a raised centre. Retain the existing GLB
   // roof reference (13.09 m) as a conservative cap on the video fit.
   const hall = ellipse(224, 97, 53, 45);
-  wall("Auditorium", hall, -2, 9.4, glass);
+  wall("Auditorium", hall, -2, 9.4, finish(0x242323,.29));
   wall("Auditorium band", hall, 9.4, 10, clad);
   const crown = ellipse(224, 97, 2, 2);
-  ribbon("Radial roof", hall, crown, 10, 13.09, finish(0x856357));
-  cap("Skylight", crown, 13.09, glass);
+  ribbon("Radial roof", hall, crown, 10, 13.09, finish(0x705751));
+  cap("Skylight", crown, 13.09, finish(0x4f3830));
   // 0017: projecting apron, radial seams, two opposed tapered skylights.
   const apron = ellipse(224, 97, 61, 53);
   const drip=ellipse(224,97,59,51);
-  ribbon("Entry canopy", hall, drip, 8.4, 7.62, finish(0x645952));
-  ribbon("Glazed outer eave",drip,apron,7.62,7.35,finish(0x6a9da3,.24));
+  ribbon("Entry canopy", hall, drip, 8.4, 7.62, finish(0x54433e));
+  ribbon("Glazed outer eave",drip,apron,7.62,7.35,finish(0x466271,.24));
   wall("Canopy drip edge", apron, 7.03, 7.35, bronze);
-  wall("Hall upper cladding", ellipse(224, 97, 53.2, 45.2), 8.32, 9.96, trim);
+  wall("Hall upper cladding", ellipse(224, 97, 53.2, 45.2), 7.98, 9.96, finish(0xb6946d));
   const radial = (angle, r) => [
     224 + Math.cos(angle) * 53 * r,
     97 + Math.sin(angle) * 45 * r,
@@ -380,7 +380,7 @@ export function reconstruct() {
         [fan(r, 0.21), fan(r, 0.99)],
         [level(0.21), level(0.99)],
         [level(0.21), level(0.99)],
-        finish(0x4c7885,.24),
+        finish(0x42616f,.48),
         false,
       );
     }
@@ -392,7 +392,7 @@ export function reconstruct() {
         ribbon("Roof truss", [fan(p,r0),fan(q,r1)],
           [fan(p+0.042,r0),fan(q+0.042,r1)],
           [level(r0)+0.035,level(r1)+0.035],
-          [level(r0)+0.035,level(r1)+0.035],trim,false);
+          [level(r0)+0.035,level(r1)+0.035],finish(0x9ba9ab),false);
       }
     }
     for (let j = 0; j < 9; j++) {
@@ -403,7 +403,7 @@ export function reconstruct() {
         [fan(-1, f + 0.009), fan(1, f + 0.009)],
         level(f) + 0.05,
         level(f) + 0.03,
-        trim,
+        finish(0x1d252a),
         false,
       );
     }
@@ -419,7 +419,7 @@ export function reconstruct() {
     [170,119],[179,138.6]
   ], 192);
   const tilt = arc.map(([x]) => 13.09136 + (0.37561 * (x - 141)) / 187);
-  cap("Crescent roof", arc, tilt, finish(0x988980));
+  cap("Crescent roof", arc, tilt, finish(0x928584));
   for(const [curvePoints,label] of [[arc.slice(0,133),"Outer parapet"],[arc.slice(132),"Inner parapet"]]){
     const h=curvePoints.map(([x])=>13.09136+0.37561*(x-141)/187);
     ribbon(label,curvePoints,curvePoints,h,h.map(v=>v+.56),finish(0xb69a79),false);
@@ -442,9 +442,9 @@ export function reconstruct() {
     arc,
     9.6,
     tilt.map((h) => h - 0.65),
-    glass,
+    finish(0x957658),
   );
-  wall("Crescent facade", arc, -2, 9.6, panel);
+  wall("Crescent facade", arc, -2, 9.6, finish(0x342b29,.29));
   // Curved soffit with a light border visible from the central drum, 0372.
   const soffit=arc.map(([u,v])=>[u+(224-u)*.022,v+(97-v)*.022]);
   ribbon("Inner roof edging",arc,soffit,tilt.map(h=>h+.04),tilt.map(h=>h+.04),trim);
@@ -463,7 +463,7 @@ export function reconstruct() {
       b = arc[i + 1],
       dx = b[0] - a[0],
       dy = b[1] - a[1],
-      k = 1.45 / Math.hypot(dx, dy);
+      k = .52 / Math.hypot(dx, dy);
     return [x + k * dy, y - k * dx];
   });
   for (let i = 0; i < outer.length - 1; i++) {
@@ -477,7 +477,7 @@ export function reconstruct() {
     slat(a, b, 8.4, 8.53);
     slat(a, b, 1.36, 1.51);
   }
-  mesh("Africa • timber screen", screen, screenH, faces, finish(0xb29163));
+  mesh("Africa • timber screen", screen, screenH, faces, finish(0x684e39));
   precinct(T,group,world,arc,tilt);
   // 0018: two pitches meeting along a bowed ridge, glass at inlet.
   const ridge = curve(

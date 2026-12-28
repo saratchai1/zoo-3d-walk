@@ -47,6 +47,33 @@ export function finish(mat, kind = "stone", clock) {
  float lod=1.-smoothstep(.21,1.05,fwidth((world.z+.34*world.x)*1.34));
  diffuseColor.rgb*=.86+lod*(.37*smoothstep(.65,.98,seam)-.44*(1.-smoothstep(.0,.23,seam)));
  normal=normalize(normal+vec3(.08,0.,.03)*lod*sin(seam*6.283));`,
+      patina: `
+ float grainVal=texture2D(grainTex,p*.17).r;
+ float blotch=texture2D(grainTex,p*.014).r;
+ diffuseColor.rgb*=.52+grainVal*.55+blotch*.38;
+ normal=normalize(normal+vec3(dFdx(grainVal),dFdy(grainVal),0.)*.19);`,
+      courtyard: `
+ float wide=texture2D(grainTex,p*.0017).r;
+ float sod=texture2D(grainTex,p*.009).r;
+ float speck=texture2D(grainTex,p*.125).r;
+ vec3 base=mix(vec3(.027,.046,.009),vec3(.102,.124,.013),smoothstep(.08,.86,wide*.79+sod*.21));
+ diffuseColor.rgb=base*(.46+.88*speck+.29*sod);
+ normal=normalize(normal+vec3(dFdx(speck),dFdy(speck),0.)*.24);`,
+      curtain: `
+ vec3 sight=normalize(cameraPosition-world);
+ vec3 reflected=reflect(-sight,inverseTransformDirection(normal,viewMatrix));
+ float haze=texture2D(grainTex,reflected.xz*.027+p*.00018).r;
+ float high=smoothstep(-.26,.18,reflected.y+.27*haze);
+ float sheen=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+ diffuseColor.rgb=mix(vec3(.099,.144,.115),vec3(.38,.46,.47),high)*(.72+.52*haze);
+ totalEmissiveRadiance+=vec3(.27,.34,.36)*(.16+sheen)*(.38+haze);
+ diffuseColor.a=clamp(.29+.49*sheen+.14*haze,.29,.9);`,
+      shingle: `
+ float grit=texture2D(grainTex,p*.11).r;
+ float spot=texture2D(grainTex,p*.032).r;
+ float band=texture2D(grainTex,p*.006).r;
+ diffuseColor.rgb*=.18+.76*grit+.49*spot+.22*band;
+ normal=normalize(normal+vec3(dFdx(grit),dFdy(grit),0.)*.45);`,
       tile: `
  float block=texture2D(grainTex,p*.021).r;
  diffuseColor.rgb*=.66+.36*block+.12*texture2D(grainTex,p*.19).r;`,
