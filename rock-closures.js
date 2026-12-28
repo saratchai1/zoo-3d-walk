@@ -87,10 +87,32 @@ async function load(layer, group, file, lining = false) {
     geometry.setIndex(new T.BufferAttribute(triangles, 1));
     geometry.computeVertexNormals();
     const scan = group.getObjectByName("ROCK__ROCK_001");
-    const mesh = new T.Mesh(geometry, scan.userData.pretty || scan.material);
+    // Draw the continuous lining slightly behind the observed facets. Only
+    // depth changes, not the silhouette, world position or covered pixels.
+    const source = scan.userData.pretty || scan.material;
+    const backing = source.clone();
+    backing.customProgramCacheKey = () => "sandstone-backing-24";
+    backing.onBeforeCompile = (shader, renderer) => {
+      source.onBeforeCompile(shader, renderer);
+      shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", `
+        #include <project_vertex>
+        if (isPerspectiveMatrix(projectionMatrix) && mvPosition.z < 0.) {
+          float shift = min(.165, -.21 * mvPosition.z);
+          vec4 inset = projectionMatrix * vec4(mvPosition.xyz - vec3(0.,0.,shift),1.);
+          gl_Position.z = inset.z * (gl_Position.w / inset.w);
+        }
+      `);
+    };
+    const mesh = new T.Mesh(geometry, backing);
     mesh.name = "Africa • inferred flank and arch lining";
     mesh.castShadow = mesh.receiveShadow = true;
     layer.add(mesh);
+    // The fallback above is already closed while the signed normals stream.
+    const facets = await fetch(new URL("./africa-facets.bin?v=24", import.meta.url));
+    if (!facets.ok) throw Error(facets.status);
+    const normals = new Int8Array(await facets.arrayBuffer());
+    if (normals.length !== positions.length) throw Error("Mismatched lining normals");
+    geometry.setAttribute("normal", new T.BufferAttribute(normals, 3, true));
   }
 }
 

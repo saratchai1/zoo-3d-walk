@@ -99,7 +99,8 @@ export function finish(mat, kind = "stone", clock) {
  float lum=dot(diffuseColor.rgb,vec3(.28,.58,.14));
  vec3 clay=mix(vec3(.43,.218,.143),vec3(.46,.285,.215),smoothstep(.27,.72,stain));
  clay=mix(clay,vec3(.45,.274,.315),rose*.90);
- float relief=.78+.24*grit+.21*sediment+.05*strata-.15*fissure;
+ float bedding=texture2D(grainTex,p*.032).r;
+ float relief=.63+.29*grit+.30*sediment+.18*bedding+.066*strata-.19*fissure;
  diffuseColor.rgb=clay*(.46+1.94*clamp(lum,.028,.50))*relief;
  diffuseColor.rgb*=mix(.51,1.,smoothstep(.15,2.55,world.y+.5*sediment));
  normal=normalize(normal+vec3(dFdx(relief),dFdy(relief),0.)*.46);`,
@@ -129,6 +130,23 @@ export function finish(mat, kind = "stone", clock) {
  diffuseColor.rgb=mix(tint,vec3(.48,.66,.82),fresnel*.8)+pow(ripples*lightWave,4.)*.75;
  normal=normalize(normal+vec3(ripples-.5,lightWave-.5,0.)*.18);`,
     };
+    if (kind === "sandstone") {
+      s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `
+        // Screen-space face orientation limits sun leaks on thin two-sided rims.
+        vec3 faceWorld = normalize(cross(dFdx(world),dFdy(world)));
+        float exposure = smoothstep(-.55,.64,faceWorld.y);
+        vec3 indirect = reflectedLight.indirectDiffuse;
+        vec3 direct = outgoingLight - indirect;
+        // Keep highlight roll-off soft on the sheltered underside of R004.
+        float arch = (1.-smoothstep(5.4,7.3,abs(world.x-147.)))
+                   * (1.-smoothstep(2.6,4.4,abs(world.z-101.8-.71*(world.x-146.))))
+                   * (1.-smoothstep(3.7,4.85,world.y));
+        float sunWeight = mix(.055,.86,exposure)*mix(1.,.055,arch);
+        outgoingLight = indirect + direct * sunWeight;
+        outgoingLight *= 1.-.20*arch;
+        #include <opaque_fragment>
+      `);
+    }
     s.fragmentShader =
       "uniform sampler2D grainTex; uniform float moment; varying vec3 world;\n" +
       s.fragmentShader.replace(

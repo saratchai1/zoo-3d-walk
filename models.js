@@ -69,6 +69,7 @@ async function addAfricaTrees(group, signal) {
       );
     });
     copies.userData.treeOrigins = trees.map((t) => [t.p[0], -t.p[1]]);
+    copies.userData.treeIds = trees.map(t => t.info?.id);
     copies.userData.treeProfiles = trees.map(({p,info}) => [
       p[2], (info?.crown_d ?? 3) * .55, (info?.height ?? 4) * .36,
     ]);
