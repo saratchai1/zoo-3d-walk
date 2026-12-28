@@ -1,5 +1,6 @@
+import { reconstruct, syncProxies } from "./reconstruction.js";
 import { setupRenders } from "./renders.js";
-import { makeCinema } from "./cinema.js?v=flight1";
+import { makeCinema } from "./cinema.js?v=mesh2";
 import { habitat, water } from "./habitat.js";
 import { finish } from "./landscape.js";
 import * as T from "three";
@@ -120,7 +121,8 @@ function decorate(on) {
   renderer.shadowMap.enabled = on;
   renderer.shadowMap.needsUpdate = true;
 }
-$("decor").onclick = () => decorate(!art.group.visible);
+$("decor").onclick = () =>
+  layer(derived.visible ? "survey" : art.group.visible ? "derived" : "art");
 renderer.domElement.addEventListener("webglcontextlost", fail);
 
 // Only render supplementary cells where a flat TLS sample supports the height.
@@ -145,7 +147,22 @@ const person = { x: spawn[0], y: spawn[1], z: spawn[2], zone: "buffalo" };
 let yaw = -Math.PI * 0.75,
   pitch = -0.08;
 const states = new Map();
-decorate(false);
+const derived = reconstruct();
+scene.add(derived);
+function layer(mode) {
+  derived.visible = mode === "derived";
+  for (const state of states.values())
+    if (state.group) syncProxies(state.group, derived.visible);
+  decorate(mode === "art");
+  $("decor").textContent = derived.visible
+    ? "3D โดรน"
+    : mode === "art"
+      ? "ภาพจำลอง"
+      : "As-Built";
+  $("decor").title = "สลับ 3D จากโดรน / As-Built / ภาพจำลอง";
+  $("decor").dataset.layer = mode;
+}
+layer("derived");
 for (const zone of zones) {
   states.set(zone.id, {});
 }
@@ -236,6 +253,7 @@ function stream(now) {
           m.userData.pretty = mat;
           if (art.group.visible) m.material = mat;
         });
+        syncProxies(group, derived.visible);
         scene.add(group);
         renderer.shadowMap.needsUpdate = true;
         if (!illustrated.has(zone.id)) {
@@ -356,6 +374,10 @@ function frameSite() {
     return 70;
   }
   const box = siteBox.clone();
+  if (derived.visible)
+    box.union(
+      (derived.userData.bounds ??= new T.Box3().setFromObject(derived)),
+    );
   for (const { group } of states.values()) {
     if (group)
       box.union((group.userData.bounds ??= new T.Box3().setFromObject(group)));
@@ -380,8 +402,8 @@ function frameSite() {
               halfAngle,
         );
       }
-  center.z += mobile ? 38 : 40;
-  return distance * 1.16;
+  if (!derived.visible) center.z += mobile ? 38 : 40;
+  return distance * (derived.visible ? 1 : 1.16);
 }
 const pan = new T.Vector2();
 const halfAngle = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
@@ -461,7 +483,7 @@ function showSite() {
   begin();
   local = false;
   orbit = true;
-  azimuth = -0.32;
+  azimuth = derived.visible ? -Math.PI / 2 : -0.32;
   tilt = 0.63;
   setLevel(8);
   stream(performance.now());
@@ -505,7 +527,7 @@ for (const { id, name } of zones) {
   pin.textContent = name + " ↗";
   pin.onclick = () => {
     flightDialog.close();
-    decorate(false);
+    layer("derived");
     visit(id);
   };
   sheet.append(pin);
@@ -1027,6 +1049,11 @@ function frame(now) {
   last = now;
   if ($("gallery").open || $("flight").open) return;
   if (!cinema.active) navigate(dt);
+  scene.background.setHex(
+    derived.visible && !intro && !local && orbit && !cinema.active
+      ? 0x193633
+      : 0xdbdfde,
+  );
   if (now - lastStream > 230) {
     stream(now);
     drawMap();
@@ -1035,9 +1062,11 @@ function frame(now) {
     const id = person.zone;
     const [x, , z] = data.zones[id].spawn;
     const near = Math.hypot(x - person.x, z - person.z) < 24;
-    $("position").textContent = art.group.visible
-      ? "ภาพประกอบจำลอง"
-      : "As-Built • " + person.y.toFixed(2) + " ม.";
+    $("position").textContent = derived.visible
+      ? "3D จากโดรน • โดยประมาณ"
+      : art.group.visible
+        ? "ภาพประกอบจำลอง"
+        : "As-Built • " + person.y.toFixed(2) + " ม.";
     $("place").textContent =
       orbit && !local ? "ภาพรวม 4 โซน" : zoneById.get(id).name;
     $("zoneRender").hidden = orbit && !local;

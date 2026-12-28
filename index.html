@@ -11,7 +11,7 @@
     { "imports": { "three": "./vendor/three.module.js" } }
   </script>
   <link rel="stylesheet" href="cinema.css" />
-  <link rel="stylesheet" href="renders.css?v=flight1" />
+  <link rel="stylesheet" href="renders.css?v=mesh2" />
   <body>
     <main id="explorer" class="intro">
       <div id="stage">
@@ -39,7 +39,7 @@
         </button>
         <div class="glass">
           <button id="photoMap">ภาพโดรน</button
-          ><button id="decor" aria-pressed="false">As-Built</button
+          ><button id="decor" aria-pressed="false">3D โดรน</button
           ><button id="present">▶ &nbsp;นำเสนอ</button
           ><button id="fullscreen" aria-label="เต็มจอ">
             <svg
@@ -275,7 +275,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js?v=flight1").catch((e) => {
+      import("./walk.js?v=mesh2").catch((e) => {
         console.error(e);
         fail();
       });

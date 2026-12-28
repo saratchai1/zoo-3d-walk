@@ -188,15 +188,18 @@ export function makeCinema({
     img.hidden = opacity === 0;
     img.style.opacity = opacity;
     root.classList.toggle("rendered", opacity > 0.5);
-    $("kind").textContent = !art.group.visible
-      ? index % 2
-        ? "เดินชม • โมเดลสำรวจ"
-        : "โมเดลสำรวจ"
-      : opacity > 0.5
-        ? "ภาพเรนเดอร์จำลอง"
-        : index % 2
-          ? "เดินชม"
-          : "แผนที่และจุดชม";
+    $("kind").textContent =
+      $("decor").dataset.layer === "derived"
+        ? "3D จากโดรน • โดยประมาณ"
+        : !art.group.visible
+          ? index % 2
+            ? "เดินชม • โมเดลสำรวจ"
+            : "โมเดลสำรวจ"
+          : opacity > 0.5
+            ? "ภาพเรนเดอร์จำลอง"
+            : index % 2
+              ? "เดินชม"
+              : "แผนที่และจุดชม";
     const [x, y, z] = data.zones[key].spawn;
     const walk = index % 2;
     camera.fov = walk

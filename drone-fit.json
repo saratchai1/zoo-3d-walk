@@ -1,0 +1,91 @@
+{
+  "source": "04.12.69 cropped interior",
+  "terrainSHA256": "6769D2691218AB4369FEC3B11205D5D3229F90A3B5704BB8AFA7707ADF648963",
+  "columns": [
+    "survey i = (Z+60)*950/420",
+    "survey j = (240-X)*679/300",
+    "image u at 960px",
+    "image v at 960px"
+  ],
+  "method": "Manual Asia pond landmarks, least-squares similarity. In-sample residuals only. No vertical fit or independent Africa check.",
+  "points": [
+    [
+      133,
+      363,
+      159,
+      288
+    ],
+    [
+      150,
+      386,
+      174,
+      312
+    ],
+    [
+      183,
+      378,
+      197,
+      302
+    ],
+    [
+      83,
+      434,
+      114,
+      349
+    ],
+    [
+      497,
+      373,
+      450,
+      294
+    ],
+    [
+      528,
+      360,
+      480,
+      282
+    ],
+    [
+      551,
+      366,
+      499,
+      290
+    ],
+    [
+      553,
+      384,
+      499,
+      307
+    ],
+    [
+      586,
+      374,
+      526,
+      299
+    ],
+    [
+      564,
+      416,
+      509,
+      337
+    ],
+    [
+      646,
+      401,
+      573,
+      316
+    ],
+    [
+      723,
+      453,
+      635,
+      361
+    ],
+    [
+      667,
+      473,
+      593,
+      379
+    ]
+  ]
+}
