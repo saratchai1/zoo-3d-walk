@@ -194,6 +194,30 @@ export function gardens(derived) {
       const base = new T.Vector3(x, y - 0.34, z),
         top = new T.Vector3(x + 0.35 * rand(), y + height, z + 0.25);
       twig.pole(base, top, big ? 0.19 : 0.08, bark);
+      // Timber braces visible in the Africa planting beds (01:05, 02:06).
+      if (!isAsia && big) {
+        const legs = Array.from(
+          { length: 4 },
+          (_, k) =>
+            new T.Vector3(
+              x + (k < 2 ? -1 : 1) * 0.85,
+              y - 0.12,
+              z + (k === 0 || k === 3 ? -0.85 : 0.85),
+            ),
+        );
+        const tie = base.clone().lerp(top, 2.25 / (height + 0.34));
+        for (let k = 0; k < 4; k++) {
+          const a = legs[k],
+            b = legs[(k + 1) % 4];
+          twig.pole(a, tie, 0.045, 0x8e6546);
+          twig.pole(
+            a.clone().lerp(tie, 0.29),
+            b.clone().lerp(tie, 0.29),
+            0.048,
+            0x765137,
+          );
+        }
+      }
       if (palm) {
         for (let j = 0; j < 27; j++) {
           const a = j * 2.4,

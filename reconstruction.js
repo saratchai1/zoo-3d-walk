@@ -421,6 +421,36 @@ export function reconstruct() {
     glass,
   );
   wall("Crescent facade", arc, -2, 9.6, clad);
+  // Approximate slatted sun screen visible at 00:03 in the low flight.
+  const screen = [],
+    screenH = [],
+    faces = [];
+  const slat = (p, q, low, high) => {
+    const i = screen.length;
+    screen.push(p, q, p, q);
+    screenH.push(low, low, high, high);
+    faces.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+  };
+  const outer = arc.slice(0, 92).map(([x, y], i) => {
+    const a = arc[Math.max(0, i - 1)],
+      b = arc[i + 1],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      k = 1.45 / Math.hypot(dx, dy);
+    return [x + k * dy, y - k * dx];
+  });
+  for (let i = 0; i < outer.length - 1; i++) {
+    const a = outer[i],
+      b = outer[i + 1],
+      p = arc[i],
+      q = arc[i + 1];
+    const mid = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
+    slat(p, a, 1.4, tilt[i] - 0.55);
+    slat([(p[0] + q[0]) * 0.5, (p[1] + q[1]) * 0.5], mid, 1.4, tilt[i] - 0.55);
+    slat(a, b, 8.4, 8.53);
+    slat(a, b, 1.36, 1.51);
+  }
+  mesh("Africa • timber screen", screen, screenH, faces, finish(0xb29163));
   // 0018: two pitches meeting along a bowed ridge, glass at inlet.
   const ridge = curve(
     [
