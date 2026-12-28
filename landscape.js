@@ -42,6 +42,36 @@ export function finish(mat, kind = "stone", clock) {
  float stain=texture2D(grainTex,p*.006).r;
  diffuseColor.rgb*=.54+.38*fleck+.27*grit+.28*stain;
  diffuseColor.rgb*=mix(vec3(.78,.82,.74),vec3(1.),smoothstep(-1.,2.,world.y));`,
+      alluvium: `
+ float bed=texture2D(grainTex,p*.005).r;
+ float grit=texture2D(grainTex,p*.094).r;
+ float clay=texture2D(grainTex,p*.029).r;
+ float scrub=smoothstep(.42,.75,.38*clay+.62*bed);
+ vec3 silt=mix(vec3(.29,.207,.142),vec3(.128,.119,.049),scrub);
+ diffuseColor.rgb=silt*(.5+.68*grit+.26*clay)*(.64+.36*smoothstep(-1.,0.,world.y));
+ normal=normalize(normal+vec3(dFdx(grit),dFdy(grit),0.)*.22);`,
+      sandstone: `
+ float grain=texture2D(grainTex,p*.14).r;
+ float sediment=texture2D(grainTex,world.xz*.012).r;
+ float strata=sin(world.y*13.+1.5*sediment+0.6*grain);
+ float lum=dot(diffuseColor.rgb,vec3(.28,.58,.14));
+ vec3 oxide=vec3(1.32,.81,.65)*lum;
+ diffuseColor.rgb=mix(diffuseColor.rgb,oxide,.54)*(.73+.19*grain+.05*strata);
+ diffuseColor.rgb*=mix(.58,1.,smoothstep(-.7,1.8,world.y));
+ normal=normalize(normal+vec3(dFdx(grain),dFdy(grain),0.)*.12);`,
+      thatch: `
+ vec2 hub=world.z<117.25?vec2(143.7,112.9):vec2(138.6,121.3);
+ vec2 radial=world.xz-hub;
+ float a=atan(radial.y,radial.x);
+ float fibre=texture2D(grainTex,vec2(a*0.95492966,world.y*.027)).r;
+ float row=fract(world.y*3.2+.43*fibre);
+ float l=dot(diffuseColor.rgb,vec3(.26,.58,.16));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.2,.85,.52)*l,.57)
+   *(.36+.39*fibre+.12*smoothstep(.0,.34,row));
+ normal=normalize(normal+vec3(dFdx(fibre),dFdy(fibre),0.)*.22);`,
+      timber: `
+ float fibre=texture2D(grainTex,vec2((world.x+world.z)*.012,world.y*.25)).r;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.096,.05,.021),.6)*(.72+.42*fibre);`,
       meadow: `float band=texture2D(grainTex,p*.0006).r;
  float turf=texture2D(grainTex,p*.007).r;
  float blade=texture2D(grainTex,p*.13).r;

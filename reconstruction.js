@@ -305,6 +305,17 @@ export function reconstruct() {
   });
   ribbon("Shore slope", lake, crest, -1.11, 0.08, photo);
   wall("Retaining edge", crest, -2.55, 0.08, earth);
+  // Transition at the back of the CAD bank. Keep shoreline and water level.
+  const lip=[],footSlope=[],baseY=[];
+  for (let i=0;i<crest.length;i++) {
+    const p=world(crest[i],0);
+    if(p.x<110 || p.z<77 || p.z>134)continue;
+    const w=T.MathUtils.smoothstep(p.z,77,88)*(1-T.MathUtils.smoothstep(p.z,124,134));
+    lip.push(crest[i]);
+    footSlope.push(imagePoint([p.x+0.3+w*4.1,p.z]));
+    baseY.push(-1.35+0.35*w);
+  }
+  ribbon("Africa • landward bank",lip,footSlope,0.077,baseY,finish(0x92785a),false);
   function building(name, p, h, base = -2.1) {
     wall(name + " • facade", p, base, h - 0.42, clad);
     wall(name + " • fascia", p, h - 0.42, h, trim);

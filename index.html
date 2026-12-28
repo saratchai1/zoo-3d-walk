@@ -71,7 +71,8 @@
           ><select id="angles" aria-label="มุมโดรนจำลอง">
             <option value="">มุม DJI</option>
             <option value="A">เอเชีย · ราวกิ่งไม้</option>
-            <option value="E">เอเชีย · แนวขอบบ่อ</option>
+            <option value="H">แอฟริกา · ศาลามุงจาก</option>
+            <option value="G">แอฟริกา · ซุ้มหินริมน้ำ</option><option value="E">เอเชีย · แนวขอบบ่อ</option>
             <option value="F">แอฟริกา · หลังคารัศมี</option>
             <option value="D">แอฟริกา · ซุ้มหินคู่</option>
             <option value="C">เอเชีย · ชานริมน้ำ</option>
@@ -296,7 +297,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js?v=mvs1").catch((e) => {
+      import("./walk.js?v=lagoon1").catch((e) => {
         console.error(e);
         fail();
       });

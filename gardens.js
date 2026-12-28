@@ -313,6 +313,21 @@ export function gardens(derived) {
         );
     }
   }
+  // Additional loose stones are illustrative and follow the sloping bank.
+  const bank=derived.getObjectByName("Africa • landward bank").geometry.attributes.position;
+  const steps=bank.count/2;
+  const at=(i,f)=>new T.Vector3().fromBufferAttribute(bank,i)
+    .lerp(new T.Vector3().fromBufferAttribute(bank,i+steps),f);
+  let state=773;
+  const roll=()=> (state=state*16807%2147483647)/2147483647;
+  for(let i=1;i<steps-2;i++){
+    for(let j=0;j<13;j++){
+      const t=roll(),f=roll()*.87;
+      const p=at(i,f).lerp(at(i+1,f),t),r=.055+.17*roll();
+      rocks.add(p.x,p.y-.03,p.z,r*1.3,r*.61,r,[0x766652,0x99836c,0xaa967b][j%3],roll()*6);
+      if(j%5===0&&i%4!==0)reed.add(p.x,p.y-.05,p.z,.49,.22+.39*roll(),.57,0x808047,roll()*6);
+    }
+  }
   const wood = 0x805633;
   for (const name of ["Bank walk", "Landing"]) {
     const edge = derived.getObjectByName(name).geometry.attributes.position;

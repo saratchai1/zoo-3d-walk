@@ -1,10 +1,10 @@
 import { drawingOverlay } from "./cad-view.js";
-import { gardens } from "./gardens.js?asia23";
-import { reconstruct, syncProxies } from "./reconstruction.js?mvs1";
+import { gardens } from "./gardens.js?lagoon1";
+import { reconstruct, syncProxies } from "./reconstruction.js?lagoon1";
 import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js?v=r18d";
 import { habitat, water } from "./habitat.js?r18d";
-import { finish } from "./landscape.js?r18d";
+import { finish } from "./landscape.js?lagoon1";
 import * as T from "three";
 import { makeZone, dispose } from "./models.js?r18d";
 import { zones } from "./zones.js";
@@ -118,7 +118,8 @@ function decorate(on) {
   for (const state of states.values())
     state.group?.traverse((m) => {
       if (m.userData.original)
-        m.material = on ? m.userData.pretty : m.userData.original;
+        m.material = on || (derived.visible && m.userData.droneFinish)
+          ? m.userData.pretty : m.userData.original;
     });
   renderer.shadowMap.enabled = on;
   renderer.shadowMap.needsUpdate = true;
@@ -150,6 +151,7 @@ let yaw = -Math.PI * 0.75,
   pitch = -0.08;
 const states = new Map();
 const derived = reconstruct();
+finish(derived.getObjectByName("Africa • landward bank").material,"alluvium");
 scene.add(derived);
 const garden = gardens(derived);
 scene.add(garden.root);
@@ -162,6 +164,8 @@ const looks = {
   A: ["buffalo", 106, 1, -4, 76, 37, 24],
   C: ["crane", 57, 3.4, 419, 8, 9, 26],
   E: ["elephant", 70, 0.3, 194, 129, 32, 29],
+  H: ["africa", 142, 4, 115, 265, 28, 22],
+  G: ["africa", 148, 3, 104, 200, 28, 24],
   F: ["africa", 185, 11, 36, 215, 49, 87],
   D: ["africa", 189, 3, 179, 134, 35, 32],
   B: ["crane", 48, 2, 389, 53, 37, 43],
@@ -295,11 +299,17 @@ function stream(now) {
             return;
           const mat = m.material.clone();
           if (m.material.color?.getHex() === 0x456c64) water(mat);
-          else finish(mat);
+          else if (zone.id === "africa" && /^(THATCH__BUILT_|ROCK__|RAIL__)/.test(m.name)) {
+            m.userData.droneFinish = true;
+            const kind = m.name.startsWith("ROCK") ? "sandstone" :
+              m.name.startsWith("RAIL") ? "timber" : "thatch";
+            mat.roughness = 0.94;
+            finish(mat, kind);
+          } else finish(mat);
 
           m.userData.original = m.material;
           m.userData.pretty = mat;
-          if (art.group.visible) m.material = mat;
+          if (art.group.visible || (derived.visible && m.userData.droneFinish)) m.material = mat;
         });
         garden.bind(group);
         syncProxies(group, derived.visible);
@@ -1125,7 +1135,7 @@ function frame(now) {
         ? "ภาพประกอบจำลอง"
         : "As-Built • " + person.y.toFixed(2) + " ม.";
     $("place").textContent = shot
-      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี" }[shot.n] ??
+      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก" }[shot.n] ??
         "มุมโดรน " + shot.n + " • จำลอง")
       : orbit && !local
         ? "ภาพรวม 4 โซน"
@@ -1184,7 +1194,7 @@ if (new URLSearchParams(location.search).get("view") === "all") {
   transition = null;
 }
 requestAnimationFrame(frame);
-const preset = new Map([["asia","A"],["landing","C"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view"));
+const preset = new Map([["asia","A"],["landing","C"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view"));
 if (preset) {
   $("angles").value = preset;
   $("angles").dispatchEvent(new Event("change"));
