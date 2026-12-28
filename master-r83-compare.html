@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ผังรวมและควายน้ำ • เปรียบเทียบ R83</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;color:#f8f4e8;background:radial-gradient(ellipse at top,#173c34,#0d201e 70%);min-height:100svh;font:16px/1.62 system-ui,sans-serif}
+main{margin:auto;padding:clamp(15px,3vw,40px) clamp(12px,3vw,40px) 50px;max-width:1160px}
+header,.row,nav,.ends{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid #decc982e;padding-bottom:16px}
+small{font-size:12px;letter-spacing:.19em;font-weight:650;color:#edcc88}
+h1{margin:.65em 0 .32em;font-size:clamp(23px,4.4vw,39px);line-height:1.3;letter-spacing:-.02em}
+p{font-size:15px;color:#cfddd4;margin:.5em 0 1em;max-width:81ch}
+button,a,select{border:1px solid #ffffff36;cursor:pointer;background:#1a3b35;color:#fff7df;border-radius:50px;padding:9px 16px;font:600 14px/1.5 system-ui,sans-serif;text-decoration:none}
+button:hover,a:hover,select:hover{background:#385545}
+select{max-width:100%;width:100%;min-width:0;background:#15322c;text-overflow:ellipsis}
+#open{color:#12251d;border-color:#f6cf80;background:#f6cf80}
+nav{margin:15px 0 12px;display:grid;grid-template-columns:auto 1fr auto;gap:8px}
+nav button{font-size:22px;line-height:1;padding:10px 16px}
+figure{margin:0;position:relative;aspect-ratio:1366/768;overflow:hidden;border-radius:18px;isolation:isolate;background:#071413;--x:50%;box-shadow:0 14px 48px #04181545}
+figure img,input,i{position:absolute;height:100%;width:100%;margin:0;inset:0}
+figure img{display:block;object-fit:contain}
+#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+input{opacity:0;touch-action:pan-y;cursor:ew-resize;z-index:3}
+figure:focus-within{outline:2px solid #ffd885;outline-offset:3px}
+i{left:var(--x);width:2px;background:#fff9df;pointer-events:none;box-shadow:0 0 9px #112c23}
+i:after{content:"◂  ▸";display:grid;place-items:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:39px;height:39px;border-radius:50%;background:#fff5d5;color:#172925;font:700 16px system-ui}
+label{display:block;color:#d2e1cf;font-size:13px}
+.ends{margin:12px 0}
+.ends button{padding:6px 13px;font-weight:550;background:transparent;font-size:13px}
+#tag{color:#f6d285;font-size:13px;letter-spacing:.08em}
+details{color:#afc5ba;font-size:14px;border-top:1px solid #ffffff26;padding-top:15px;margin-top:20px}
+summary{cursor:pointer;color:#e3c794}
+@media(max-width:560px){header a,small{font-size:11px}header a{padding:8px 12px}header{padding:6px 0 13px}nav button{padding:9px 12px}select{font-size:13px;padding:10px}p{font-size:14px}figure{border-radius:10px}i:after{width:32px;height:32px}.ends button{padding:6px 11px}#tag{font-size:12px}}
+</style>
+<main>
+<header><small>WILD ATLAS　/　83</small><a href="master-r83.html">ผังรวม 3D ↗</a></header>
+<h1>ควายน้ำและผังรวม</h1>
+<label for="split">ลากเส้นกลางเพื่อเทียบภาพ หรือแตะปุ่มดูภาพเต็มแต่ละรุ่น</label>
+<nav><button id="prev" aria-label="มุมก่อนหน้า">‹</button><select id="select" aria-label="เลือกภาพเปรียบเทียบ"></select><button id="next" aria-label="มุมถัดไป">›</button></nav>
+<figure id="board">
+<img id="updated" alt="รุ่น R83"><img id="old" alt="รุ่นก่อน"><i></i>
+<input aria-label="สัดส่วนภาพเดิม" id="split" type="range" value="50" min="0" max="100">
+</figure>
+<div class="ends"><button id="before">ก่อนปรับ</button><button id="both">เทียบคู่</button><button id="after">หลังปรับ</button></div>
+<div class="row"><strong id="tag"></strong><a id="open">เปิด 3D ↗</a></div>
+<p id="note" aria-live="polite"></p>
+<details><summary>ส่วนที่จำลองและข้อจำกัด</summary>
+<p>ผิวดิน แสง รายละเอียดวัสดุ แนวเกลี่ยดิน 9 จุดริมบ่อ และการเก็บปลายแหลมบนหิน 2 ชิ้นเป็นงานเพื่อการนำเสนอ ปรับจุดพื้นสูงสุด 0.86 ม. และผิวหินตามแนวราบสูงสุด 1.46 ม. เฉพาะชั้นนี้ ระดับน้ำในระบบเดิม −1.12 ม. ยังมีช่องว่างบริเวณฐานผาที่ไม่สามารถยืนยันรูปทรงได้</p>
+<p>มุมเว็บถ่ายจาก Chrome บนเดสก์ท็อป มุม Blender ใช้กล้องและแสงชุดเดียวกันทั้งสองรุ่น ภาพผังรวมเปลี่ยนมุมกล้องด้วย ให้ใช้ชั้น As-Built สำหรับตรวจเทียบข้อมูลต้นทาง และใช้แบบที่ผ่านการตรวจสำหรับงานวัดระยะ</p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const shots=[
+ ['walk','เดินริมบ่อ','buffalo-walk','WEB 3D','มุมเดินเดิม เห็นสันพื้นแหลมที่ยื่นจากฝั่งขวา เทียบกับผิวดินและเงาริมทางในรุ่นใหม่'],
+ ['Z0','ภาพรวมควายน้ำ','Z0','WEB 3D','มุมสูงจากจุดเดิม แสดงการเปลี่ยนวัสดุพื้น สีผิวหินและเงาต้นไม้ ใช้ระดับน้ำเดิม'],
+ ['Z2','ขอบน้ำและแนวผา','Z2','WEB 3D','มุมเฉียงจากจุดเดิม ดูรอยต่อบริเวณเชิงผากับทางเดินและชิ้นหินกลางน้ำ'],
+ ['shore','ผาริมบ่อ','Z1','BLENDER','เฉพาะวัสดุเปลี่ยนในฉาก Blender ใหม่ ช่องมืดบริเวณฐานผาด้านขวายังคงอยู่ทั้งสองรุ่น'],
+ ['rock','ผิวหินระยะใกล้','Z1','BLENDER','เปรียบเทียบการไล่สีและความขรุขระบนเมชเดิมใน Blender กับฉากนำเสนอ R83'],
+ ['all','ผังรวมและจุดเลือกอาคาร','all','MASTER PLAN','มุมจัดเฟรมใหม่ แสดงทางเข้าร่วมกับสี่โซน เพิ่มจุดเลือก PA, PB1 และ PB2 ภาพคู่นี้ใช้เทียบการจัดหน้าจอเท่านั้น']
+];
+const sel=$('select'),range=$('split');
+shots.forEach(([,name,,kind],i)=>sel.add(new Option((i+1)+' / '+shots.length+'　'+name+' · '+kind,i)));
+function split(value){range.value=value;$('board').style.setProperty('--x',range.value+'%')}
+function show(n){
+ const j=(n+shots.length)%shots.length;sel.value=j;
+ const [key,title,view,kind,text]=shots[j];
+ $('board').style.aspectRatio=kind==='BLENDER'?'840/525':'1366/768';
+ $('old').src='mb-compare/'+key+'-before.webp';$('updated').src='mb-compare/'+key+'-after.webp';
+ $('note').textContent=text;$('tag').textContent=kind+'　/　R83';
+ $('open').href='master-r83.html?view='+view;
+ $('open').textContent=kind==='BLENDER'?'ดูบริเวณนี้บนเว็บ ↗':'เปิด 3D ↗';
+ split(50);
+}
+$('next').onclick=()=>show(+sel.value+1);$('prev').onclick=()=>show(+sel.value-1);
+$('before').onclick=()=>split(100);$('after').onclick=()=>split(0);$('both').onclick=()=>split(50);
+sel.onchange=()=>show(+sel.value);range.oninput=()=>split(range.value);show(0);
+</script>
+</html>
