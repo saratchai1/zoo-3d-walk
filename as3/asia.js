@@ -48,7 +48,7 @@ function region(key){
     if(!r.ok)throw Error('Missing mask');
     mask=new Uint8Array(await r.arrayBuffer());
    }
-   const res=await fetch('./as3/'+key+'-'+level+'.bin');
+   const res=await fetch('./as3/'+key+'-'+level+'.bin?v=2');
   if(!res.ok)throw Error('Rock layer '+res.status);
   const buf=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const d=new DataView(buf), parts=[];let off=0,n=0,k=0;

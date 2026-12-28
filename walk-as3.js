@@ -1,4 +1,4 @@
-import {renderAsia} from "./as3/asia.js";
+import {renderAsia} from "./as3/asia.js?v=2";
 import { renderRocks } from "./af3/stone.js";import { prepareR18 } from "./pb1-site.js?v=steps3";
 import { GLTFLoader as PB1Loader } from "./vendor/jsm/loaders/GLTFLoader.js";
 import { touchesRock } from "./rock-clearance.js";
