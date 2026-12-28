@@ -1,6 +1,7 @@
+import { evening } from "./evening.js";
 import { drawingOverlay } from "./cad-view.js";
-import { gardens } from "./gardens.js?lagoon1";
-import { reconstruct, syncProxies } from "./reconstruction.js?lagoon1";
+import { gardens } from "./gardens.js?dec23";
+import { reconstruct, syncProxies } from "./reconstruction.js?dec23";
 import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js?v=r18d";
 import { habitat, water } from "./habitat.js?r18d";
@@ -52,7 +53,8 @@ new ResizeObserver(() => {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
 }).observe($("view"));
-scene.add(new T.HemisphereLight(0xd7eeff, 0x9b8764, 1.58));
+const hemi=new T.HemisphereLight(0xd7eeff, 0x9b8764, 1.58);
+scene.add(hemi);
 const sun = new T.DirectionalLight(0xffebcc, 3.6);
 sun.position.set(-80, 140, -90);
 
@@ -153,6 +155,7 @@ const states = new Map();
 const derived = reconstruct();
 finish(derived.getObjectByName("Africa • landward bank").material,"alluvium");
 scene.add(derived);
+const lighting=evening(scene,renderer,derived,sun,hemi,mobile);
 const garden = gardens(derived);
 scene.add(garden.root);
 const drawSurvey = drawingOverlay(scene);
@@ -164,6 +167,10 @@ const looks = {
   A: ["buffalo", 106, 1, -4, 76, 37, 24],
   C: ["crane", 57, 3.4, 419, 8, 9, 26],
   E: ["elephant", 70, 0.3, 194, 129, 32, 29],
+  M: ["africa", 201, 11, -198, -93, 15, 68],
+  J: ["africa", 202, 10, -198, 65, 13, 73],
+  K: ["africa", 193, 8, -181, 20, 23, 82],
+  L: ["africa", 185, 8, 36, 53, 30, 88],
   H: ["africa", 142, 4, 115, 265, 28, 22],
   G: ["africa", 148, 3, 104, 200, 28, 24],
   F: ["africa", 185, 11, 36, 215, 49, 87],
@@ -180,8 +187,11 @@ $("angles").onchange = (e) => {
     return;
   }
   const [zone, x, y, z, a, p, d] = looks[n];
+  if (!derived.visible) layer("derived");
   visit(zone);
   shot = { n, x, y, z, d };
+  light(x,z);
+  if (n === "M") lighting.switchLight(true);
   fold(false);
   $("angles").value = n;
   tilt = T.MathUtils.degToRad(90 - p);
@@ -431,7 +441,7 @@ function frameSite() {
   if (local) {
     if (shot) {
       center.set(shot.x, shot.y, shot.z);
-      return shot.d * (mobile ? 1.45 : 1);
+      return shot.d * (mobile ? (["J","K","L","M"].includes(shot.n) ? 1.84 : 1.45) : 1);
     }
     center.set(person.x, person.y, person.z);
     return 70;
@@ -1135,7 +1145,7 @@ function frame(now) {
         ? "ภาพประกอบจำลอง"
         : "As-Built • " + person.y.toFixed(2) + " ม.";
     $("place").textContent = shot
-      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก" }[shot.n] ??
+      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก", J: "อาคารหลังคาแดง", K: "สะพานสู่ลาน", L: "อาคารทรงกลม", M: "แสงสุดท้ายริมบ่อ" }[shot.n] ??
         "มุมโดรน " + shot.n + " • จำลอง")
       : orbit && !local
         ? "ภาพรวม 4 โซน"
@@ -1170,10 +1180,12 @@ function frame(now) {
   updateCamera(dt);
   drawPins();
   art.update(time, camera);
+  const district=!!shot && ["J","K","L","M"].includes(shot.n);
   garden.update(
     camera,
     derived.visible && planted,
     !intro && !local && orbit && !cinema.active,
+    lighting.enabled || district,
   );
   const tracing =
     derived.visible &&
@@ -1184,6 +1196,7 @@ function frame(now) {
     !auto;
   $("cadKey").hidden = !tracing;
   camera.updateMatrixWorld();
+  lighting.update(camera,time,derived.visible && !intro && !cinema.active,planted,district);
   drawSurvey(camera, tracing);
   renderer.render(scene, camera);
   if (cinema.active) cinema.afterRender(renderer.domElement);
@@ -1194,8 +1207,9 @@ if (new URLSearchParams(location.search).get("view") === "all") {
   transition = null;
 }
 requestAnimationFrame(frame);
-const preset = new Map([["asia","A"],["landing","C"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view"));
+const preset = new Map([["asia","A"],["landing","C"],["pavilion","J"],["bridge","K"],["rotunda","L"],["sunset","M"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view"));
 if (preset) {
+  if (new URLSearchParams(location.search).get("light") === "sunset") lighting.switchLight(true);
   $("angles").value = preset;
   $("angles").dispatchEvent(new Event("change"));
   flight = 8;

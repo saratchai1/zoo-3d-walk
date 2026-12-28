@@ -1,3 +1,4 @@
+import { precinct } from "./precinct.js";
 import portal from "./mvs-f.js";
 import { cad } from "./cad-data.js";
 import * as T from "three";
@@ -346,7 +347,9 @@ export function reconstruct() {
   cap("Skylight", crown, 13.09, glass);
   // 0017: projecting apron, radial seams, two opposed tapered skylights.
   const apron = ellipse(224, 97, 61, 53);
-  ribbon("Entry canopy", hall, apron, 8.4, 7.35, photo);
+  const drip=ellipse(224,97,59,51);
+  ribbon("Entry canopy", hall, drip, 8.4, 7.62, finish(0x645952));
+  ribbon("Glazed outer eave",drip,apron,7.62,7.35,finish(0x6a9da3,.24));
   wall("Canopy drip edge", apron, 7.03, 7.35, bronze);
   wall("Hall upper cladding", ellipse(224, 97, 53.2, 45.2), 8.32, 9.96, trim);
   const radial = (angle, r) => [
@@ -357,16 +360,16 @@ export function reconstruct() {
     const a = (i * Math.PI) / 12;
     ribbon(
       "Radial seam",
-      [radial(a - 0.003, 0.05), radial(a - 0.003, 1)],
-      [radial(a + 0.003, 0.05), radial(a + 0.003, 1)],
-      [13.14, 10.06],
-      [13.14, 10.06],
+      [radial(a - 0.005, 0.05), radial(a - 0.005, 1)],
+      [radial(a + 0.005, 0.05), radial(a + 0.005, 1)],
+      [13.18, 10.09],
+      [13.18, 10.09],
       bronze,
       false,
     );
   }
   for (const a of [-0.45, Math.PI - 0.45]) {
-    const fan = (t, r) => radial(a + t * 0.123, r);
+    const fan = (t, r) => radial(a + t * 0.155, r);
     const level = (r) => 13.38 - 3.22 * r;
     for (let j = 0; j < 4; j++) {
       const l = -1 + j * 0.5,
@@ -377,7 +380,7 @@ export function reconstruct() {
         [fan(r, 0.24), fan(r, 0.95)],
         [level(0.24), level(0.95)],
         [level(0.24), level(0.95)],
-        panel,
+        finish(0x4c7885,.24),
         false,
       );
     }
@@ -431,7 +434,7 @@ export function reconstruct() {
     144,
   );
   const tilt = arc.map(([x]) => 13.09136 + (0.37561 * (x - 141)) / 187);
-  cap("Crescent roof", arc, tilt);
+  cap("Crescent roof", arc, tilt, finish(0x82796e));
   wall(
     "Crescent fascia",
     arc,
@@ -446,7 +449,10 @@ export function reconstruct() {
     tilt.map((h) => h - 0.65),
     glass,
   );
-  wall("Crescent facade", arc, -2, 9.6, clad);
+  wall("Crescent facade", arc, -2, 9.6, panel);
+  // Curved soffit with a light border visible from the central drum, 0372.
+  const soffit=arc.map(([u,v])=>[u+(224-u)*.022,v+(97-v)*.022]);
+  ribbon("Inner roof edging",arc,soffit,tilt.map(h=>h+.04),tilt.map(h=>h+.04),trim);
   // Approximate slatted sun screen visible at 00:03 in the low flight.
   const screen = [],
     screenH = [],
@@ -477,6 +483,7 @@ export function reconstruct() {
     slat(a, b, 1.36, 1.51);
   }
   mesh("Africa • timber screen", screen, screenH, faces, finish(0xb29163));
+  precinct(T,group,world,arc,tilt);
   // 0018: two pitches meeting along a bowed ridge, glass at inlet.
   const ridge = curve(
     [

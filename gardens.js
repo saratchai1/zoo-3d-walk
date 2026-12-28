@@ -405,7 +405,7 @@ export function gardens(derived) {
   return {
     root,
     bind,
-    update(camera, enabled, wide) {
+    update(camera, enabled, wide, twilight) {
       root.visible = enabled;
       for (const [inst, all, ground] of limits)
         inst.count = camera.position.y > 13 ? all : ground;
@@ -423,7 +423,7 @@ export function gardens(derived) {
             : pool.userData.original;
       }
       active.value = enabled ? 1 : 0;
-      sky.visible = !wide;
+      sky.visible = !wide && !twilight;
       sky.position.copy(camera.position);
       grassMesh.visible = stoneMesh.visible = camera.position.y < 190;
     },

@@ -42,6 +42,14 @@ export function finish(mat, kind = "stone", clock) {
  float stain=texture2D(grainTex,p*.006).r;
  diffuseColor.rgb*=.54+.38*fleck+.27*grit+.28*stain;
  diffuseColor.rgb*=mix(vec3(.78,.82,.74),vec3(1.),smoothstep(-1.,2.,world.y));`,
+      ribs: `
+ float seam=fract((world.z+.34*world.x)*1.34);
+ float lod=1.-smoothstep(.21,1.05,fwidth((world.z+.34*world.x)*1.34));
+ diffuseColor.rgb*=.86+lod*(.37*smoothstep(.65,.98,seam)-.44*(1.-smoothstep(.0,.23,seam)));
+ normal=normalize(normal+vec3(.08,0.,.03)*lod*sin(seam*6.283));`,
+      tile: `
+ float block=texture2D(grainTex,p*.021).r;
+ diffuseColor.rgb*=.66+.36*block+.12*texture2D(grainTex,p*.19).r;`,
       alluvium: `
  float bed=texture2D(grainTex,p*.005).r;
  float grit=texture2D(grainTex,p*.094).r;

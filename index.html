@@ -12,7 +12,12 @@
   </script>
   <link rel="stylesheet" href="cinema.css" />
   <link rel="stylesheet" href="renders.css?v=r18d" />
-  <body>
+  <style>
+#info #dusk{display:inline-flex;border:1px solid #ffdb9d7a;background:#402e27b3;color:#ffe0a9;font-size:12px;padding:4px 10px;margin:4px 0;border-radius:18px;cursor:pointer}
+#info #dusk[hidden]{display:none}#info #dusk[aria-pressed=true]{background:#ffd682;color:#342519}
+#info #plants{display:inline-block;margin-left:4px}#info #plants[hidden]{display:none}
+@media(max-width:700px){#info #dusk,#info #plants{font-size:10px;padding:4px 6px;margin:2px 1px}}
+</style><body>
     <main id="explorer" class="intro">
       <div id="stage">
         <div id="view"></div>
@@ -65,11 +70,15 @@
       </section>
       <section id="info" class="glass">
         <small id="position"></small
-        ><button id="plants" aria-pressed="true">ภูมิทัศน์จำลอง ✓</button>
+        ><button id="dusk" title="สลับแสงกลางวันและแสงยามเย็นจำลอง" aria-pressed="false" hidden>☾ ยามเย็น</button><button id="plants" aria-pressed="true">ภูมิทัศน์จำลอง ✓</button>
         <div id="planTools">
           <button id="cadToggle" aria-pressed="false">เทียบแบบ</button
           ><select id="angles" aria-label="มุมโดรนจำลอง">
             <option value="">มุม DJI</option>
+            <option value="M">ชมพระอาทิตย์ตก</option>
+            <option value="J">อาคารหลังคาแดง</option>
+            <option value="K">สะพานสู่ลาน</option>
+            <option value="L">อาคารทรงกลม</option>
             <option value="A">เอเชีย · ราวกิ่งไม้</option>
             <option value="H">แอฟริกา · ศาลามุงจาก</option>
             <option value="G">แอฟริกา · ซุ้มหินริมน้ำ</option><option value="E">เอเชีย · แนวขอบบ่อ</option>
@@ -297,7 +306,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js?v=lagoon1").catch((e) => {
+      import("./walk.js?v=dec23").catch((e) => {
         console.error(e);
         fail();
       });
