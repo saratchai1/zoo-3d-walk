@@ -11,18 +11,13 @@
     { "imports": { "three": "./vendor/three.module.js" } }
   </script>
   <link rel="stylesheet" href="cinema.css" />
-  <link rel="stylesheet" href="renders.css" />
+  <link rel="stylesheet" href="renders.css?v=flight1" />
   <body>
     <main id="explorer" class="intro">
       <div id="stage">
         <div id="view"></div>
 
-        <img
-          id="opening"
-          alt=""
-          src="renders/buffalo.webp"
-          fetchpriority="high"
-        />
+        <img id="opening" alt="" src="flight.webp" fetchpriority="high" />
         <img id="cinemaPlate" alt="" hidden />
         <canvas id="dissolve" hidden></canvas>
       </div>
@@ -43,7 +38,8 @@
           >WILD ATLAS
         </button>
         <div class="glass">
-          <button id="decor" aria-pressed="true">ภาพจำลอง</button
+          <button id="photoMap">ภาพโดรน</button
+          ><button id="decor" aria-pressed="false">As-Built</button
           ><button id="present">▶ &nbsp;นำเสนอ</button
           ><button id="fullscreen" aria-label="เต็มจอ">
             <svg
@@ -62,9 +58,9 @@
       <section id="hero">
         <small>ZOO DIGITAL TWIN &nbsp; / &nbsp; V.02</small>
         <h1>Wild <i>Atlas</i></h1>
-        <p>สำรวจสวนสัตว์สามมิติจากข้อมูลสำรวจจริง</p>
-        <button class="gold" id="start">เริ่มสำรวจ <b>↗</b></button
-        ><button id="galleryOpen" class="glass">ชมภาพเรนเดอร์</button
+        <p>สวนสัตว์แห่งใหม่ • คลองหก ปทุมธานี</p>
+        <button class="gold" id="start">สำรวจ 3D <b>↗</b></button
+        ><button id="galleryOpen" class="glass">ภาพจำลอง</button
         ><button id="pause" aria-label="หยุดภาพเคลื่อนไหว">Ⅱ</button>
       </section>
       <section id="info" class="glass">
@@ -86,6 +82,7 @@
           ><button id="jump">ไปยังจุด</button>
           <button id="guide">เดินตามเส้นทาง</button>
           <div id="route"></div>
+          <a href="aerial.webp">เปิดภาพโดรน ↗</a>
           <a href="survey.html">พิกัดและระดับรอยต่อ ↗</a>
         </div>
       </aside>
@@ -110,30 +107,59 @@
       <footer>
         <div id="hint">ลากเพื่อหมุน • เลื่อนเพื่อซูม</div>
         <nav>
-          <button
-            data-zone="buffalo"
-            style="--photo: url(renders/buffalo-thumb.webp)"
-          >
+          <button data-zone="buffalo" style="--photo: url(flight-buffalo.webp)">
             <em>01</em>ควายน้ำ</button
           ><button
             data-zone="elephant"
-            style="--photo: url(renders/elephant-thumb.webp)"
+            style="--photo: url(flight-elephant.webp)"
           >
             <em>02</em>ช้างและเก้ง</button
-          ><button
-            data-zone="crane"
-            style="--photo: url(renders/crane-thumb.webp)"
-          >
+          ><button data-zone="crane" style="--photo: url(flight-crane.webp)">
             <em>03</em>นกกระเรียน</button
-          ><button
-            data-zone="africa"
-            style="--photo: url(renders/africa-thumb.webp)"
-          >
+          ><button data-zone="africa" style="--photo: url(flight-africa.webp)">
             <em>04</em>แอฟริกา
           </button>
         </nav>
       </footer>
 
+      <dialog id="flight" aria-labelledby="flightName">
+        <div class="flightHead">
+          <div>
+            <small>PATHUM THANI &nbsp; / &nbsp; 04.12.69</small>
+            <h2 id="flightName">ภาพโดรน • คลองหก</h2>
+          </div>
+          <button
+            id="closeFlight"
+            class="glass"
+            aria-label="ปิดภาพโดรน"
+            autofocus
+          >
+            ×
+          </button>
+        </div>
+        <div id="viewport">
+          <div id="sheet">
+            <img
+              src="aerial.webp"
+              loading="lazy"
+              draggable="false"
+              alt="พื้นที่โครงการสองฝั่งน้ำ ภายในรั้วสวนสัตว์"
+            />
+          </div>
+        </div>
+        <div class="flightFoot">
+          <div>
+            เลือกหมุดเพื่อเปิด 3D • ตำแหน่งโดยประมาณ<br /><a href="survey.html#photo"
+              >ข้อจำกัดของภาพและโมเดล ↗</a
+            >
+          </div>
+          <div class="glass">
+            <button id="less" aria-label="ย่อภาพ">−</button
+            ><button id="fit">พอดี</button
+            ><button id="more" aria-label="ขยายภาพ">+</button>
+          </div>
+        </div>
+      </dialog>
       <dialog aria-labelledby="plateTitle" id="gallery">
         <div id="galleryFrame">
           <img id="plate" alt="" /><img
@@ -249,7 +275,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js").catch((e) => {
+      import("./walk.js?v=flight1").catch((e) => {
         console.error(e);
         fail();
       });

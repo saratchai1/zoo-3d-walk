@@ -219,3 +219,119 @@ main:not(.show) #cinemaPlate,
     padding: 10px 14px;
   }
 }
+#flight[open] {
+  inset: 0;
+  margin: auto;
+  border: 1px solid #ffffff35;
+  border-radius: 22px;
+  width: 96vw;
+  height: 94dvh;
+  max-width: none;
+  max-height: none;
+  color: white;
+  background: #0d2422;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 0;
+  overflow: hidden;
+}
+#flight::backdrop {
+  background: #021614ce;
+}
+.flightHead,
+.flightFoot {
+  padding: 14px 3%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.flightHead h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.flightFoot {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.flightFoot a {
+  color: var(--gold);
+}
+.flightFoot .glass {
+  white-space: nowrap;
+}
+#closeFlight {
+  width: 42px;
+  height: 42px;
+  font-size: 23px;
+}
+#viewport {
+  overflow: auto;
+  display: flex;
+  cursor: grab;
+  background: #061817;
+  overscroll-behavior: contain;
+}
+#sheet {
+  position: relative;
+  flex: none;
+  margin: auto;
+  aspect-ratio: 4096/1917;
+}
+#sheet img {
+  width: 100%;
+  display: block;
+}
+#sheet button {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 7px 12px;
+  background: #04231eee;
+  border: 1px solid #ffffff66;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px #0005;
+}
+#sheet button:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  border-radius: 100%;
+  transform: translate(-50%, -4px);
+  border: 2px solid #18372d;
+}
+#sheet button:hover {
+  color: var(--gold);
+}
+@media (max-width: 650px), (max-height: 480px) {
+  header div button,
+  .flightFoot button {
+    padding: 9px 7px;
+    font-size: 12px;
+  }
+  .flightFoot,
+  #sheet button {
+    font-size: 11px;
+  }
+  #sheet button {
+    padding: 5px;
+  }
+  .flightHead,
+  .flightFoot {
+    padding: 6px 2%;
+  }
+  .flightHead h2 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 360px) {
+  #home svg {
+    width: 26px;
+  }
+  header div button {
+    padding: 8px 5px;
+  }
+}

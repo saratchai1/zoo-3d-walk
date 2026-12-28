@@ -1,5 +1,5 @@
 import { setupRenders } from "./renders.js";
-import { makeCinema } from "./cinema.js";
+import { makeCinema } from "./cinema.js?v=flight1";
 import { habitat, water } from "./habitat.js";
 import { finish } from "./landscape.js";
 import * as T from "three";
@@ -145,6 +145,7 @@ const person = { x: spawn[0], y: spawn[1], z: spawn[2], zone: "buffalo" };
 let yaw = -Math.PI * 0.75,
   pitch = -0.08;
 const states = new Map();
+decorate(false);
 for (const zone of zones) {
   states.set(zone.id, {});
 }
@@ -485,6 +486,68 @@ $("pause").onclick = () => {
   $("pause").setAttribute("aria-label", paused ? "เล่นต่อ" : "หยุดภาพเคลื่อนไหว");
 };
 $("start").onclick = showSite;
+
+// Image-space labels only. Never project a photo pixel into the survey grid.
+const photoCenters = {
+  buffalo: [160, 335],
+  elephant: [444, 327],
+  crane: [645, 351],
+  africa: [410, 112],
+};
+const flightDialog = $("flight"),
+  sheet = $("sheet"),
+  viewport = $("viewport");
+for (const { id, name } of zones) {
+  const [x, y] = photoCenters[id];
+  const pin = document.createElement("button");
+  pin.style.left = (x / 960) * 100 + "%";
+  pin.style.top = (y / 449.3) * 100 + "%";
+  pin.textContent = name + " ↗";
+  pin.onclick = () => {
+    flightDialog.close();
+    decorate(false);
+    visit(id);
+  };
+  sheet.append(pin);
+}
+let magnification = 1;
+function sizePhoto(next) {
+  const { clientWidth: w, clientHeight: h } = viewport;
+  const cx = (viewport.scrollLeft + w / 2) / Math.max(w, sheet.offsetWidth);
+  const cy = (viewport.scrollTop + h / 2) / Math.max(h, sheet.offsetHeight);
+  magnification = Math.max(1, Math.min(8, next));
+  sheet.style.width = Math.min(w, (h * 4096) / 1917) * magnification + "px";
+  viewport.scrollLeft = cx * sheet.offsetWidth - w / 2;
+  viewport.scrollTop = cy * sheet.offsetHeight - h / 2;
+  $("less").disabled = magnification <= 1;
+  $("more").disabled = magnification >= 8;
+}
+$("photoMap").onclick = () => {
+  halt();
+  pressed.clear();
+  flightDialog.showModal();
+  sizePhoto(1);
+  if (viewport.clientWidth < 650) sizePhoto(1.21);
+};
+$("more").onclick = () => sizePhoto(magnification * 1.6);
+$("less").onclick = () => sizePhoto(magnification / 1.6);
+$("fit").onclick = () => sizePhoto(1);
+$("closeFlight").onclick = () => flightDialog.close();
+flightDialog.onkeydown = (e) => e.stopPropagation();
+window.addEventListener("resize", () => {
+  if (flightDialog.open) sizePhoto(magnification);
+});
+let dragPhoto;
+viewport.onpointerdown = (e) => {
+  if (e.pointerType !== "mouse" || e.target.closest("button")) return;
+  viewport.setPointerCapture(e.pointerId);
+  dragPhoto = [viewport.scrollLeft + e.clientX, viewport.scrollTop + e.clientY];
+};
+viewport.onpointermove = (e) => {
+  if (dragPhoto && viewport.hasPointerCapture(e.pointerId))
+    viewport.scrollTo(dragPhoto[0] - e.clientX, dragPhoto[1] - e.clientY);
+};
+viewport.onlostpointercapture = () => (dragPhoto = null);
 all.onclick = showSite;
 drone.onclick = toggleDrone;
 $("walk").onclick = () => {
@@ -571,7 +634,6 @@ function tour(present) {
   $("stop").disabled = false;
   elapsed = chapter = 0;
   if (present) {
-    decorate(true);
     explorer.classList.add("show");
     $("dissolve").hidden = false;
     cinema.start();
@@ -597,9 +659,9 @@ function updateCamera(dt) {
   if (ready && (!paused || !intro)) time += dt;
   camera.far = 3200;
   if (intro) {
-    $("opening").style.opacity = art.group.visible
-      ? 1 - T.MathUtils.smoothstep(time, 4, 5.6)
-      : 0;
+    $("opening").style.opacity = 1 - T.MathUtils.smoothstep(time, 5, 6.5);
+    $("opening").style.transform =
+      "scale(" + (1 + Math.min(time, 7) * 0.009) + ")";
     const a = 0.48 + Math.sin(time * 0.11) * 0.42;
     camera.position.set(
       56 + Math.sin(a) * 54,
@@ -963,7 +1025,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.12, (now - last) / 1000);
   last = now;
-  if ($("gallery").open) return;
+  if ($("gallery").open || $("flight").open) return;
   if (!cinema.active) navigate(dt);
   if (now - lastStream > 230) {
     stream(now);

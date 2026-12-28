@@ -126,7 +126,8 @@ export function makeCinema({
 
     const plate = $("cinemaPlate");
     plate.hidden = true;
-    if (!walk && key !== "deer") plate.src = "renders/" + key + ".webp";
+    if (art.group.visible && !walk && key !== "deer")
+      plate.src = "renders/" + key + ".webp";
     visit(key, true);
     if (!walk) drawPlan(key);
     if (walk) setLevel(0);
@@ -176,15 +177,26 @@ export function makeCinema({
 
     const img = $("cinemaPlate");
     const visible =
-      index % 2 === 0 && key !== "deer" && img.complete && img.naturalWidth > 0;
+      art.group.visible &&
+      index % 2 === 0 &&
+      key !== "deer" &&
+      img.complete &&
+      img.naturalWidth > 0;
     const opacity = visible
       ? 1 - T.MathUtils.smoothstep(localTime, 3.0, 4.2)
       : 0;
     img.hidden = opacity === 0;
     img.style.opacity = opacity;
     root.classList.toggle("rendered", opacity > 0.5);
-    $("kind").textContent =
-      opacity > 0.5 ? "ภาพเรนเดอร์จำลอง" : index % 2 ? "เดินชม" : "แผนที่และจุดชม";
+    $("kind").textContent = !art.group.visible
+      ? index % 2
+        ? "เดินชม • โมเดลสำรวจ"
+        : "โมเดลสำรวจ"
+      : opacity > 0.5
+        ? "ภาพเรนเดอร์จำลอง"
+        : index % 2
+          ? "เดินชม"
+          : "แผนที่และจุดชม";
     const [x, y, z] = data.zones[key].spawn;
     const walk = index % 2;
     camera.fov = walk
@@ -200,7 +212,7 @@ export function makeCinema({
         : defaultFov;
     const center = new T.Vector3(x, y, z);
     const actor = art.group.getObjectByName("actor-" + key);
-    const target = actor?.position.clone();
+    const target = art.group.visible ? actor?.position.clone() : null;
     if (walk) {
       const yaw =
         key === "africa" ? -2.95 : key === "deer" ? -0.78 : -Math.PI * 0.75;
