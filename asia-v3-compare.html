@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>เอเชีย · เทียบผิวหิน 12 มุม</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1030px;background:#101c19;color:#f1efe5;font:16px/1.6 system-ui,sans-serif;padding:18px 14px 54px}
+small{color:#e7b578;letter-spacing:.14em}h1{font-size:clamp(22px,4vw,34px);margin:5px 0 12px}
+figure{position:relative;margin:0;aspect-ratio:1.6;overflow:hidden;border-radius:14px;--split:50%;background:#23322b}
+figure img,figure input,figure i{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure i{width:2px;left:var(--split);background:white}i:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);color:#18281f;background:white;border-radius:50%;width:38px;text-align:center;font:24px/38px system-ui}
+figure input{opacity:0;cursor:ew-resize;touch-action:pan-y pinch-zoom}
+figure:focus-within{outline:2px solid #e7b578}
+b{position:absolute;top:10px;padding:3px 10px;background:#101c19cd;font-size:13px;border-radius:20px}
+nav,header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:12px 0}
+button,a,select{font:inherit;border:0;color:inherit;background:#263b33;padding:9px 14px;border-radius:12px;text-decoration:none;min-height:46px;cursor:pointer}
+button{flex:1}select{font-size:14px;padding:6px;width:70%;min-width:0}header a{font-size:14px;background:#efc38f;color:#14221b}
+p,details{color:#bfccc3;font-size:14px}summary{cursor:pointer;padding:12px 0}details img{width:100%;border-radius:12px}footer a{display:inline-block;margin:6px 0}
+</style>
+<small>ASIA　/　ROCK STUDY　03</small>
+<header><h1>หินเทียมในผังรวม</h1><a id="go" href="asia-v3.html">เปิด 3D ↗</a></header>
+<nav><button id="prev" aria-label="มุมก่อนหน้า">‹</button><select aria-label="เลือกมุม" id="views"></select><button id="next" aria-label="มุมถัดไป">›</button></nav>
+<figure id="frame"><img id="newer" alt="ผังรวมปรับผิว"><img id="old" alt="ผังรวมเดิม"><i></i><b style="left:8px">ก่อน</b><b style="right:8px">หลัง</b><input type="range" value="50" aria-label="สัดส่วนภาพก่อนปรับ"></figure>
+<nav><button data-v="100">ก่อน</button><button data-v="50">แบ่งครึ่ง</button><button data-v="0">หลัง</button></nav>
+<p>ลากบนภาพเพื่อเทียบมุมเดียวกัน หรือแตะ “หลัง” แล้วใช้สองนิ้วขยายภาพ</p>
+<details><summary>ดูภาพอ้างอิงจากโดรน 23 ธ.ค. 2569</summary>
+<p>เฟรมจากคลิปบินต่ำและบินวนภายในสวนสัตว์ ใช้เทียบโทนสีและลักษณะผาหิน มุมกล้องและช่วงก่อสร้างต่างจากภาพจำลอง</p>
+<img loading="lazy" src="as3/d0.jpg" alt="ภาพโดรนแนวหิน 1"><img loading="lazy" src="as3/d1.jpg" alt="ภาพโดรนแนวหิน 2"><img loading="lazy" src="as3/d2.jpg" alt="ภาพโดรนแนวหิน 3"><img loading="lazy" src="as3/d3.jpg" alt="ภาพโดรนแนวหิน 4"></details>
+<p>ผังรวมใช้หิน R82 จาก LiDAR ปรับความละเอียดสำหรับเว็บ มีผิวเติมรอยต่อ สีและเงาจำลอง รวมกลุ่มรอตรวจ 153 กลุ่มที่คงรูปจากต้นฉบับ เก้งยังเป็นรุ่นตรวจทาน สลับ As-Built เพื่อดูผังเดิม</p>
+<footer><a href="asia-compare.html">ดูรายงานรอยต่อ 20 มุม ↗</a> <a href="asia-r82.html">ตรวจโมเดล R82 ↗</a> <a href="africa-v3-compare.html">เทียบแอฟริกา ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id),s=$('views'),slider=document.querySelector('input');
+["ควายน้ำ · ภาพรวม", "ควายน้ำ · แนวผาริมน้ำ", "ควายน้ำ · ขอบบ่อ", "เก้ง · ภาพรวม", "เก้ง · ริมศาลา", "เก้ง · ทางเดิน", "ช้าง · ภาพรวม", "ช้าง · ลานช้าง", "ช้าง · แนวผา", "นกกระเรียน · ภาพรวม", "นกกระเรียน · กลุ่มหิน", "นกกระเรียน · ด้านหลัง"].forEach((t,i)=>s.add(new Option((i+1)+' / 12　'+t,i)));
+function split(v){slider.value=v;$('frame').style.setProperty('--split',v+'%')}
+function show(v){
+ const i=(Number(v)+12)%12;s.value=i;split(50);
+ $('frame').style.visibility='hidden';
+ $('old').src='as3/before'+i+'.jpg';$('newer').src='as3/after'+i+'.jpg';
+ Promise.all([$('old').decode(),$('newer').decode()]).then(()=>{$('frame').style.visibility='visible'}).catch(()=>{if(+s.value===i)$('frame').style.visibility='visible'});
+ $('go').href='asia-v3.html?view='+'Z'+i;
+ history.replaceState(null,'','#'+(i+1));
+}
+$('prev').onclick=()=>show(+s.value-1);$('next').onclick=()=>show(+s.value+1);s.onchange=()=>show(s.value);
+slider.oninput=()=>split(slider.value);document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>split(b.dataset.v));
+show(/^([1-9]|1[0-2])$/.test(location.hash.slice(1))?Number(location.hash.slice(1))-1:0)
+</script></html>
