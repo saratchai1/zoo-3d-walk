@@ -1,11 +1,12 @@
-import { gardens } from "./gardens.js";
-import { reconstruct, syncProxies } from "./reconstruction.js";
+import { drawingOverlay } from "./cad-view.js";
+import { gardens } from "./gardens.js?r18d";
+import { reconstruct, syncProxies } from "./reconstruction.js?r18d";
 import { setupRenders } from "./renders.js";
-import { makeCinema } from "./cinema.js?v=garden1";
-import { habitat, water } from "./habitat.js?garden1";
-import { finish } from "./landscape.js?garden1";
+import { makeCinema } from "./cinema.js?v=r18d";
+import { habitat, water } from "./habitat.js?r18d";
+import { finish } from "./landscape.js?r18d";
 import * as T from "three";
-import { makeZone, dispose } from "./models.js";
+import { makeZone, dispose } from "./models.js?r18d";
 import { zones } from "./zones.js";
 import { createNavigation } from "./navigation.js?v=tls3";
 
@@ -152,6 +153,36 @@ const derived = reconstruct();
 scene.add(derived);
 const garden = gardens(derived);
 scene.add(garden.root);
+const drawSurvey = drawingOverlay(scene);
+let shot = null,
+  showDrawing = false;
+// Reframed on observed subjects. Angles use DJI gimbal tags, not a camera solve.
+// Keep raw photo and telemetry files off the public site.
+const looks = {
+  17: ["africa", 187, 6, 35, 47.9, 45.5, 86],
+  18: ["africa", 129, 6, -54, -3.3, 45.5, 91],
+  20: ["crane", 43, 3, 316, 42.8, 45.8, 91],
+};
+$("angles").onchange = (e) => {
+  const n = e.target.value;
+  if (!n) {
+    showSite();
+    return;
+  }
+  const [zone, x, y, z, a, p, d] = looks[n];
+  visit(zone);
+  shot = { n, x, y, z, d };
+  fold(false);
+  $("angles").value = n;
+  tilt = T.MathUtils.degToRad(90 - p);
+  azimuth = -T.MathUtils.degToRad(a);
+  setLevel(8);
+};
+$("cadToggle").onclick = () => {
+  showDrawing = !showDrawing;
+  $("cadToggle").setAttribute("aria-pressed", showDrawing);
+  if (showDrawing && level < 3) showSite();
+};
 let planted = true;
 $("plants").onclick = () => {
   planted = !planted;
@@ -161,6 +192,7 @@ $("plants").onclick = () => {
 function layer(mode) {
   derived.visible = mode === "derived";
   $("plants").hidden = !derived.visible;
+  $("planTools").hidden = !derived.visible;
   for (const state of states.values())
     if (state.group) syncProxies(state.group, derived.visible);
   decorate(mode === "art");
@@ -381,6 +413,10 @@ const center = new T.Vector3(),
   corner = new T.Vector3();
 function frameSite() {
   if (local) {
+    if (shot) {
+      center.set(shot.x, shot.y, shot.z);
+      return shot.d * (mobile ? 1.45 : 1);
+    }
     center.set(person.x, person.y, person.z);
     return 70;
   }
@@ -423,6 +459,8 @@ function setLevel(value) {
   level = T.MathUtils.clamp(value, -Math.log(4) / Math.log(zoomStep), 8);
   if (Math.abs(level) < 0.001) level = 0;
   if (level < 3) {
+    shot = null;
+    $("angles").value = "";
     local = false;
     orbit = false;
     tilt = azimuth = 0;
@@ -453,6 +491,8 @@ function zoomBy(factor) {
   setLevel(level - Math.log(factor) / Math.log(zoomStep));
 }
 function begin() {
+  shot = null;
+  $("angles").value = "";
   intro = false;
   explorer.classList.remove("intro");
   transition = {
@@ -1078,10 +1118,13 @@ function frame(now) {
       : art.group.visible
         ? "ภาพประกอบจำลอง"
         : "As-Built • " + person.y.toFixed(2) + " ม.";
-    $("place").textContent =
-      orbit && !local ? "ภาพรวม 4 โซน" : zoneById.get(id).name;
-    $("zoneRender").hidden = orbit && !local;
-    $("fact").hidden = !near || (orbit && !local);
+    $("place").textContent = shot
+      ? "มุมโดรน " + shot.n + " • จำลอง"
+      : orbit && !local
+        ? "ภาพรวม 4 โซน"
+        : zoneById.get(id).name;
+    $("zoneRender").hidden = !!shot || (orbit && !local);
+    $("fact").hidden = !!shot || !near || (orbit && !local);
     $("fact").textContent = facts[id][0] + " ↗";
     $("fact").href = facts[id][1];
     $("hint").textContent =
@@ -1115,6 +1158,16 @@ function frame(now) {
     derived.visible && planted,
     !intro && !local && orbit && !cinema.active,
   );
+  const tracing =
+    derived.visible &&
+    showDrawing &&
+    level >= 3 &&
+    !intro &&
+    !cinema.active &&
+    !auto;
+  $("cadKey").hidden = !tracing;
+  camera.updateMatrixWorld();
+  drawSurvey(camera, tracing);
   renderer.render(scene, camera);
   if (cinema.active) cinema.afterRender(renderer.domElement);
 }

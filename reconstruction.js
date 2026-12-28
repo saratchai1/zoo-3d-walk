@@ -1,3 +1,4 @@
+import { cad } from "./cad-data.js";
 import * as T from "three";
 
 // Digitised in a 960-wide preview of the fenced crop. Invert the 2D
@@ -94,12 +95,28 @@ const lake = curve(
   true,
 )
   .slice(0, -1)
-  .map(([x, y]) => [Math.min(x, 960), y]);
+  .map(([x, y], i) => cad.shore[i] ?? [Math.min(x, 960), y]);
 
 // Only suppress corresponding legacy proxies in the derived view.
 export function syncProxies(group, enabled) {
   if (group.name !== "africa") return;
   group.traverse((m) => {
+    // Hide only conflicting tree instances, restoring exact matrices on review.
+    if (m.userData.treeOrigins) {
+      const original = (m.userData.sourceTrees ??=
+        m.instanceMatrix.array.slice());
+      m.instanceMatrix.array.set(original);
+      if (enabled)
+        m.userData.treeOrigins.forEach((pt, i) => {
+          const [u, v] = imagePoint(pt);
+          if (
+            ((u - 224) / 55) ** 2 + ((v - 97) / 46) ** 2 < 1 ||
+            ((u - 297) / 34) ** 2 + ((v - 55) / 33) ** 2 < 1
+          )
+            m.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0));
+        });
+      m.instanceMatrix.needsUpdate = true;
+    }
     if (
       /^(BLDG?__BLD_[AB]_|WATER_LAKE__|GROUND__GROUND_FILL_context)/.test(
         m.name,
@@ -107,6 +124,14 @@ export function syncProxies(group, enabled) {
     )
       m.visible = !enabled;
   });
+}
+function imagePoint([x, z]) {
+  const i = ((z + 60) * 950) / 420,
+    j = ((240 - x) * 679) / 300;
+  return [
+    0.813165107 * i + 0.004168554 * j + 47.54507,
+    -0.004168554 * i + 0.813165107 * j - 4.33082,
+  ];
 }
 export function reconstruct() {
   const group = new T.Group();
@@ -173,6 +198,33 @@ export function reconstruct() {
   function wall(name, p, low, high, mat) {
     ribbon(name, p, p, low, high, mat);
   }
+  // FL is a drawing level. Blend only unscanned approaches within 8 m
+  // of explicitly labelled landings; keep original TLS and lake elevations.
+  const graded = new Map();
+  for (const [x, z, h] of cad.level) {
+    if (h < 0 || h > 4) continue;
+    const [u, v] = imagePoint([x, z]);
+    for (
+      let i = Math.max(0, Math.floor(u / 3) - 5);
+      i <= Math.min(320, Math.ceil(u / 3) + 5);
+      i++
+    )
+      for (
+        let j = Math.max(0, Math.floor(v / 3) - 5);
+        j <= Math.min(149, Math.ceil(v / 3) + 5);
+        j++
+      ) {
+        const r = Math.hypot(u - i * 3, v - j * 3) * 0.544;
+        if (r > 8) continue;
+        const index = i + 321 * j;
+        const site = graded.get(index) ?? [0, 0, 0],
+          weight = 1 / (0.5 + r * r);
+        site[0] += weight * (h - 0.16);
+        site[1] += weight;
+        site[2] = Math.max(site[2], 1 - T.MathUtils.smoothstep(r, 2, 8));
+        graded.set(index, site);
+      }
+  }
   // Grade the terrain down under the TLS and cut a recessed lake bed.
   const points = [],
     elev = [],
@@ -217,6 +269,9 @@ export function reconstruct() {
           z +=
             h * Math.max(0, 1 - ((x - u) / rx) ** 2 - ((y - v) / ry) ** 2) ** 2;
         }
+      const fl = graded.get(n);
+      if (fl && !inside && z > -0.3 && grade < 0.05)
+        z = T.MathUtils.lerp(z, fl[0] / fl[1], fl[2]);
       elev.push(z);
       if (i && j)
         indices.push(n - cols - 2, n - 1, n, n - cols - 2, n, n - cols - 1);
@@ -253,6 +308,15 @@ export function reconstruct() {
     wall(name + " • fascia", p, h - 0.42, h, trim);
     cap(name, p, h);
   }
+  const paving = finish(0xc1af95),
+    bronze = finish(0x66503e),
+    panel = finish(0x31515a, 0.25);
+  for (const [ref, height, polygon] of cad.way) {
+    if (!cad.deck.includes(ref)) continue;
+    const p = polygon.slice(0, -1).map(imagePoint);
+    cap("R18 walk " + ref, p, height, paving);
+    wall("R18 sides " + ref, p, -2.05, height, stone);
+  }
   // Overlapping circular auditorium and crescent, with distinct eaves.
   const ellipse = (x, y, rx, ry) =>
     Array.from({ length: 96 }, (_, i) => {
@@ -265,6 +329,56 @@ export function reconstruct() {
   const crown = ellipse(224, 97, 2, 2);
   ribbon("Radial roof", hall, crown, 10, 12.3, photo);
   cap("Skylight", crown, 12.3, glass);
+  // 0017: projecting apron, radial seams, two opposed tapered skylights.
+  const apron = ellipse(224, 97, 61, 53);
+  ribbon("Entry canopy", hall, apron, 8.4, 7.35, photo);
+  wall("Canopy drip edge", apron, 7.03, 7.35, bronze);
+  wall("Hall upper cladding", ellipse(224, 97, 53.2, 45.2), 8.32, 9.96, trim);
+  const radial = (angle, r) => [
+    224 + Math.cos(angle) * 53 * r,
+    97 + Math.sin(angle) * 45 * r,
+  ];
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12;
+    ribbon(
+      "Radial seam",
+      [radial(a - 0.003, 0.05), radial(a - 0.003, 1)],
+      [radial(a + 0.003, 0.05), radial(a + 0.003, 1)],
+      [12.35, 10.06],
+      [12.35, 10.06],
+      bronze,
+      false,
+    );
+  }
+  for (const a of [-0.45, Math.PI - 0.45]) {
+    const fan = (t, r) => radial(a + t * 0.123, r);
+    const level = (r) => 12.45 - 2.3 * r;
+    for (let j = 0; j < 4; j++) {
+      const l = -1 + j * 0.5,
+        r = l + 0.46;
+      ribbon(
+        "Glazed roof lights",
+        [fan(l, 0.24), fan(l, 0.95)],
+        [fan(r, 0.24), fan(r, 0.95)],
+        [level(0.24), level(0.95)],
+        [level(0.24), level(0.95)],
+        panel,
+        false,
+      );
+    }
+    for (let j = 0; j < 9; j++) {
+      const f = 0.24 + j * 0.087;
+      ribbon(
+        "Roof light frames",
+        [fan(-1, f), fan(1, f)],
+        [fan(-1, f + 0.009), fan(1, f + 0.009)],
+        level(f) + 0.05,
+        level(f) + 0.03,
+        trim,
+        false,
+      );
+    }
+  }
   const arc = curve(
     [
       [142, 139],
@@ -307,20 +421,109 @@ export function reconstruct() {
     glass,
   );
   wall("Crescent facade", arc, -2, 9.6, clad);
-  const wing = curve(
+  // 0018: two pitches meeting along a bowed ridge, glass at inlet.
+  const ridge = curve(
     [
+      [8, 286],
+      [14, 240],
+      [31, 188],
+      [56, 151],
+      [82, 128],
+    ],
+    48,
+  );
+  const edge = curve(
+    [
+      [65, 292],
+      [75, 254],
+      [89, 222],
+      [104, 196],
+      [125, 166],
+    ],
+    48,
+  );
+  const back = curve(
+    [
+      [0, 283],
+      [0, 228],
+      [0, 183],
       [0, 130],
       [28, 98],
-      [82, 128],
-      [125, 166],
-      [105, 197],
-      [80, 239],
-      [65, 292],
-      [0, 283],
     ],
-    68,
-  ).map(([x, y]) => [Math.max(0, x), y]);
-  building("West wing • partial", wing, 10);
+    48,
+  );
+  ribbon("West east pitch", ridge, edge, 12.5, 8.7, photo, false);
+  ribbon("West return", back, ridge, 10, 12.5, photo, false);
+  ribbon("West fascia", edge, edge, -2, 8.7, clad, false);
+  ribbon("West back", back, back, -2, 10, clad, false);
+  for (const n of [0, 48])
+    ribbon(
+      "West ends",
+      [back[n], ridge[n], edge[n]],
+      [back[n], ridge[n], edge[n]],
+      -2,
+      [10, 12.5, 8.7],
+      clad,
+      false,
+    );
+  for (let i = 1; i < 48; i += 3)
+    ribbon(
+      "Standing seam",
+      [ridge[i], edge[i]],
+      [
+        ridge[i].map((n, j) => T.MathUtils.lerp(n, ridge[i + 1][j], 0.06)),
+        edge[i].map((n, j) => T.MathUtils.lerp(n, edge[i + 1][j], 0.06)),
+      ],
+      [12.55, 8.75],
+      [12.55, 8.75],
+      bronze,
+      false,
+    );
+  const pane = edge.map(([x, y], i) => {
+    const d = 0.04 + 0.32 * Math.exp(-((i - 24) ** 2) / 43);
+    return [
+      T.MathUtils.lerp(x, ridge[i][0], d),
+      T.MathUtils.lerp(y, ridge[i][1], d),
+    ];
+  });
+  ribbon(
+    "West scalloped glass",
+    edge,
+    pane,
+    8.79,
+    pane.map(
+      (_, i) => 8.79 + 3.8 * (0.04 + 0.32 * Math.exp(-((i - 24) ** 2) / 43)),
+    ),
+    panel,
+    false,
+  );
+  const framePoints = [],
+    frameY = [],
+    triangles = [];
+  for (let i = 2; i < 47; i += 2) {
+    const n = framePoints.length;
+    const h = 8.86 + 3.8 * (0.04 + 0.32 * Math.exp(-((i - 24) ** 2) / 43));
+    for (const [p, y] of [
+      [edge, 8.86],
+      [pane, h],
+    ]) {
+      framePoints.push(
+        p[i],
+        p[i].map((a, k) => T.MathUtils.lerp(a, p[i + 1][k], 0.09)),
+      );
+      frameY.push(y, y);
+    }
+    triangles.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+  }
+  mesh("West glazing mullions", framePoints, frameY, triangles, trim);
+  const link = [
+    [118, 147],
+    [146, 131],
+    [156, 142],
+    [128, 160],
+  ];
+  building("Gallery connector", link, 6.7);
+
   for (const [i, p] of [
     [
       [384, 9],
@@ -380,7 +583,13 @@ export function reconstruct() {
     ],
   ].entries())
     building("Service roof " + i, p, i === 2 ? 7 : 5);
-  building("Round pavilion", ellipse(750, 353, 16, 16), 5.8);
+  const drum = ellipse(750, 353, 16, 16),
+    rimTop = ellipse(750, 353, 14.9, 14.9);
+  building("Round pavilion", drum, 5.8);
+  wall("Pavilion raised parapet", drum, 5.8, 6.48, trim);
+  ribbon("Pavilion rim", drum, rimTop, 6.48, 6.48, bronze);
+  wall("Recessed edge", rimTop, 5.79, 6.48, glass);
+  ribbon("Pavilion apron", drum, ellipse(750, 353, 22, 22), 1.2, 1.2, stone);
   const crossing = curve(
     [
       [851, 409],
@@ -415,7 +624,7 @@ export function reconstruct() {
   for (const [line, height, step] of [
     [hall, 9.4, 1],
     [arc, 12.4, 2],
-    [wing, 9.6, 2],
+    [edge, 8.7, 2],
   ]) {
     for (let i = 0; i < line.length; i += step) {
       const p = world(line[i], (height - 1.9) / 2);

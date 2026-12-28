@@ -11,7 +11,7 @@
     { "imports": { "three": "./vendor/three.module.js" } }
   </script>
   <link rel="stylesheet" href="cinema.css" />
-  <link rel="stylesheet" href="renders.css?v=garden1" />
+  <link rel="stylesheet" href="renders.css?v=r18d" />
   <body>
     <main id="explorer" class="intro">
       <div id="stage">
@@ -66,10 +66,24 @@
       <section id="info" class="glass">
         <small id="position"></small
         ><button id="plants" aria-pressed="true">ภูมิทัศน์จำลอง ✓</button>
+        <div id="planTools">
+          <button id="cadToggle" aria-pressed="false">เทียบแบบ</button
+          ><select id="angles" aria-label="มุมโดรนจำลอง">
+            <option value="">มุม DJI</option>
+            <option value="17">17 · หลังคาโค้ง</option>
+            <option value="18">18 · ปีกอาคาร</option>
+            <option value="20">20 · นกกระเรียน</option>
+          </select>
+        </div>
+        <div id="cadKey" hidden>
+          ทางเดิน <b>●</b> ไม้ <b>●</b> FL <b>●</b><br />น้ำปกติ <b>●</b> น้ำสูง
+          <b>●</b>
+        </div>
         <h2 id="place"></h2>
         <a id="fact" target="_blank" rel="noopener"></a
         ><button id="zoneRender">ภาพเรนเดอร์ ↗</button>
       </section>
+      <span id="cadLabel" hidden></span>
       <aside class="glass">
         <button id="fold" aria-expanded="true">แผนที่ย่อ &nbsp; −</button>
         <div id="panel">
@@ -276,7 +290,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js?v=garden1").catch((e) => {
+      import("./walk.js?v=r18d").catch((e) => {
         console.error(e);
         fail();
       });

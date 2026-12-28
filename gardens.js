@@ -1,7 +1,7 @@
 import * as T from "three";
-import { asia, africa } from "./planting.js";
-import { crown, skyDome } from "./landscape.js?garden1";
-import { water } from "./habitat.js?garden1";
+import { asia, africa, overhead } from "./planting.js?r18d";
+import { crown, skyDome } from "./landscape.js?r18d";
+import { water } from "./habitat.js?r18d";
 
 // Landscape interpretation only. No collision surfaces or changes to navigation.
 export function gardens(derived) {
@@ -9,7 +9,9 @@ export function gardens(derived) {
     sky = skyDome();
   root.name = "Planting study";
   root.add(sky);
-  let seed = 914;
+  let seed = 914,
+    distant = false;
+  const limits = [];
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const m = new T.Object3D(),
     up = new T.Vector3(0, 1, 0);
@@ -21,7 +23,7 @@ export function gardens(derived) {
         m.rotation.set(rx, ry, 0, "YXZ");
         m.scale.set(w, h, d);
         m.updateMatrix();
-        entries.push([m.matrix.clone(), new T.Color(color)]);
+        entries.push([m.matrix.clone(), new T.Color(color), distant]);
       },
       pole(a, b, r, color) {
         const v = b.clone().sub(a);
@@ -29,14 +31,35 @@ export function gardens(derived) {
         m.scale.set(r, v.length(), r);
         m.quaternion.setFromUnitVectors(up, v.normalize());
         m.updateMatrix();
-        entries.push([m.matrix.clone(), new T.Color(color)]);
+        entries.push([m.matrix.clone(), new T.Color(color), distant]);
       },
       build() {
+        entries.sort((a, b) => Number(a[2]) - Number(b[2]));
         const inst = new T.InstancedMesh(geo, mat, entries.length);
         entries.forEach(([x, c], i) => {
           inst.setMatrixAt(i, x);
           inst.setColorAt(i, c);
         });
+        // Fade out new planting at the eye so a trunk cannot obscure a surveyed walk cell.
+        inst.material.onBeforeCompile = (shader) => {
+          shader.vertexShader =
+            "varying float eyeDist;\n" +
+            shader.vertexShader.replace(
+              "#include <project_vertex>",
+              "#include <project_vertex>\neyeDist=length(mvPosition.xyz);",
+            );
+          shader.fragmentShader =
+            "varying float eyeDist;\n" +
+            shader.fragmentShader.replace(
+              "#include <clipping_planes_fragment>",
+              "#include <clipping_planes_fragment>\nif(eyeDist<1.75)discard;",
+            );
+        };
+        limits.push([
+          inst,
+          entries.length,
+          entries.filter((e) => !e[2]).length,
+        ]);
         root.add(inst);
         return inst;
       },
@@ -138,7 +161,9 @@ export function gardens(derived) {
   for (const [group, isAsia] of [
     [asia, true],
     [africa, false],
+    [overhead, true],
   ]) {
+    distant = group === overhead;
     for (const [x, y, z, strength] of group) {
       const palm = isAsia && z < 40 && rand() < 0.55;
       const big =
@@ -228,6 +253,7 @@ export function gardens(derived) {
         }
     }
   }
+  distant = false;
   // Rock and grass pockets on the traced crest, leaving landing and crossing clear.
   const shore =
     derived.getObjectByName("Shore slope").geometry.attributes.position;
@@ -341,6 +367,8 @@ export function gardens(derived) {
     bind,
     update(camera, enabled, wide) {
       root.visible = enabled;
+      for (const [inst, all, ground] of limits)
+        inst.count = camera.position.y > 13 ? all : ground;
       lake.material = enabled ? rippledLake : originalLake;
       for (const pool of pools) {
         let parent = pool;

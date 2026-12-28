@@ -68,6 +68,7 @@ async function addAfricaTrees(group, signal) {
         matrix.compose(position, rotation, scale).multiply(part.matrixWorld),
       );
     });
+    copies.userData.treeOrigins = trees.map((t) => [t.p[0], -t.p[1]]);
     group.add(copies);
   });
 }

@@ -347,3 +347,68 @@ main:not(.show) #cinemaPlate,
 #plants[aria-pressed="true"] {
   background: #46775e82;
 }
+
+#planTools {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 6px 0;
+}
+#planTools button,
+#angles {
+  font-weight: 600;
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 16px;
+  border: 1px solid #ffffff47;
+  background: #143732;
+  color: white;
+}
+#angles {
+  width: 90px;
+}
+#planTools [aria-pressed="true"] {
+  background: #ffd76e;
+  color: #142823;
+}
+#cadKey {
+  font-size: 12px;
+  color: white;
+  line-height: 1.6;
+}
+#cadKey b:first-of-type {
+  color: #ffca52;
+}
+#cadKey b:nth-of-type(2) {
+  color: #a0ff7d;
+}
+#cadKey b:nth-of-type(4) {
+  color: #4afffa;
+}
+#cadKey b:nth-of-type(5) {
+  color: #739fff;
+}
+#cadLabel {
+  background: #102d2d;
+  color: white;
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  pointer-events: none;
+  transform: translate(-50%, -120%);
+  border: 1px solid #fff9;
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  #planTools button,
+  #angles {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  #angles {
+    width: 75px;
+  }
+  #info h2 {
+    font-size: 17px;
+  }
+}
