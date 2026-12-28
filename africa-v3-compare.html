@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>แอฟริกา · เทียบผิวหิน 6 มุม</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1030px;background:#101c19;color:#f1efe5;font:16px/1.6 system-ui,sans-serif;padding:18px 14px 54px}
+small{color:#e7b578;letter-spacing:.14em}h1{font-size:clamp(22px,4vw,34px);margin:5px 0 12px}
+figure{position:relative;margin:0;aspect-ratio:1.6;overflow:hidden;border-radius:14px;--split:50%;background:#23322b}
+figure img,figure input,figure i{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure i{width:2px;left:var(--split);background:white}i:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);color:#18281f;background:white;border-radius:50%;width:38px;text-align:center;font:24px/38px system-ui}
+figure input{opacity:0;cursor:ew-resize;touch-action:pan-y pinch-zoom}
+figure:focus-within{outline:2px solid #e7b578}
+b{position:absolute;top:10px;padding:3px 10px;background:#101c19cd;font-size:13px;border-radius:20px}
+nav,header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:12px 0}
+button,a,select{font:inherit;border:0;color:inherit;background:#263b33;padding:9px 14px;border-radius:12px;text-decoration:none;min-height:46px;cursor:pointer}
+button{flex:1}select{width:65%;min-width:0}header a{font-size:14px;background:#efc38f;color:#14221b}
+p,details{color:#bfccc3;font-size:14px}summary{cursor:pointer;padding:12px 0}details img{width:100%;border-radius:12px}footer a{display:inline-block;margin:6px 0}
+</style>
+<small>AFRICA　/　ROCK STUDY　03</small>
+<header><h1>หินเทียมในผังรวม</h1><a id="go" href="africa-v3.html">เปิด 3D ↗</a></header>
+<nav><button id="prev" aria-label="มุมก่อนหน้า">‹</button><select aria-label="เลือกมุม" id="views"></select><button id="next" aria-label="มุมถัดไป">›</button></nav>
+<figure id="frame"><img id="newer" alt="ผังรวมปรับผิว"><img id="old" alt="ผังรวมเดิม"><i></i><b style="left:8px">ก่อน</b><b style="right:8px">หลัง</b><input type="range" value="50" aria-label="สัดส่วนภาพก่อนปรับ"></figure>
+<nav><button data-v="100">ก่อน</button><button data-v="50">แบ่งครึ่ง</button><button data-v="0">หลัง</button></nav>
+<p>ลากบนภาพเพื่อเทียบมุมเดียวกัน หรือแตะ “หลัง” แล้วใช้สองนิ้วขยายภาพ</p>
+<details><summary>ดูภาพโดรนจริงภายในโซน 2 มุม</summary>
+แนวผาหินด้านหน้า<img loading="lazy" src="af3/orbit0.jpg" alt="ภาพโดรนด้านหน้าผาหิน">
+เพิงหินริมบ่อ<img loading="lazy" src="af3/orbit5.jpg" alt="ภาพโดรนเพิงหิน">
+ภาพอ้างอิงช่วงก่อสร้าง มุมกล้องต่างจากภาพเรนเดอร์</details>
+<p>ภาพหลังใช้โมเดล v8.2 ลดจำนวนสามเหลี่ยมสำหรับเว็บ รวมผิวประมาณจากช่องว่างของสแกน สีและเงาจำลอง ระดับอ้างอิงยังรอตรวจหมุด โหมด As-Built ในผังรวมแสดงข้อมูลผังเดิม</p>
+<footer><a href="africa-v82.html">ตรวจโมเดล v8.2 แยกโซน ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id),s=$('views'),slider=document.querySelector('input');
+['ภาพรวมแอฟริกา','แนวผาหิน','ใต้ซุ้มทางเดิน','เพิงหินริมบ่อ','ด้านหลังแนวหิน','ผังจากด้านบน'].forEach((t,i)=>s.add(new Option((i+1)+' / 6　'+t,i)));
+function split(v){slider.value=v;$('frame').style.setProperty('--split',v+'%')}
+function show(v){
+ const i=(Number(v)+6)%6;s.value=i;split(50);
+ $('frame').style.visibility='hidden';
+ $('old').src='af3/before'+i+'.jpg';$('newer').src='af3/after'+i+'.jpg';
+ Promise.all([$('old').decode(),$('newer').decode()]).then(()=>{$('frame').style.visibility='visible'}).catch(()=>{if(+s.value===i)$('frame').style.visibility='visible'});
+ $('go').href='africa-v3.html?view='+['cliffs','cliffs','rockwalk','cave','lagoon','rocks'][i];
+ history.replaceState(null,'','#'+(i+1));
+}
+$('prev').onclick=()=>show(+s.value-1);$('next').onclick=()=>show(+s.value+1);s.onchange=()=>show(s.value);
+slider.oninput=()=>split(slider.value);document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>split(b.dataset.v));
+show(/^[1-6]$/.test(location.hash.slice(1))?Number(location.hash.slice(1))-1:0)
+</script></html>
