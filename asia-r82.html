@@ -80,7 +80,7 @@ function apply(){
   const attrs=mode==='old'?old:fresh;
   if(g.attributes.normal!==attrs[0]){
    g.setAttribute('normal',attrs[0]);g.setAttribute('color',attrs[1]);
-   for(let j=0;j<ids.length;j++)for(let h=0;h<3;h++)g.attributes.position.array[3*ids[j]+h]=now[3*j+h]+(mode==='old'?-delta[3*j+h]/100000:0);
+   for(let j=0;j<ids.length;j++)for(let h=0;h<3;h++)g.attributes.position.array[3*ids[j]+h]=now[3*j+h]+(mode==='old'?delta[3*j+h]/100000:0);
    g.attributes.position.needsUpdate=true
   }
  }
