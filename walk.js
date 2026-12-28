@@ -1,7 +1,8 @@
-import { evening } from "./evening.js?v=struct20";
+import { closeRocks } from "./rock-closures.js";
+import { evening } from "./evening.js?v=pb21";
 import { drawingOverlay } from "./cad-view.js";
 import { gardens } from "./gardens.js?dec23";
-import { reconstruct, syncProxies } from "./reconstruction.js?struct20";
+import { reconstruct, syncProxies } from "./reconstruction.js?pb21";
 import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js?v=r18d";
 import { habitat, water } from "./habitat.js?r18d";
@@ -171,10 +172,11 @@ const looks = {
   R: ["africa",197.097603,1,-170.347485,26.974131,49.625729,91.995966],
   S: ["africa",167.227604,9,43.301537,70.671407,40.773985,105.393444],
   M: ["africa", 201, 11, -198, -93, 15, 68],
-  J: ["africa", 202, 10, -198, 65, 13, 73],
+  J: ["africa", 201.67, 17, -198.38, 12, 18, 74],
   K: ["africa", 193, 8, -181, 20, 23, 82],
   L: ["africa", 185, 8, 36, 53, 30, 88],
   H: ["africa", 142, 4, 115, 265, 28, 22],
+  N: ["africa", 168, 7, 84, 90, 60, 40],
   G: ["africa", 148, 3, 104, 200, 28, 24],
   F: ["africa", 185, 11, 36, 215, 49, 87],
   D: ["africa", 189, 3, 179, 134, 35, 32],
@@ -218,6 +220,8 @@ function layer(mode) {
   $("planTools").hidden = !derived.visible;
   for (const state of states.values())
     if (state.group) syncProxies(state.group, derived.visible);
+  const africa = states.get("africa")?.group;
+  if (africa) closeRocks(africa, mode !== "survey");
   decorate(mode === "art");
   $("decor").textContent = derived.visible
     ? "3D โดรน"
@@ -325,6 +329,7 @@ function stream(now) {
           if (art.group.visible || (derived.visible && m.userData.droneFinish)) m.material = mat;
         });
         garden.bind(group);
+        if (zone.id === "africa") closeRocks(group, derived.visible || art.group.visible);
         syncProxies(group, derived.visible);
         scene.add(group);
         renderer.shadowMap.needsUpdate = true;
@@ -754,7 +759,7 @@ zoomIn.onclick = () => zoomBy(zoomStep);
 zoomOut.onclick = () => zoomBy(1 / zoomStep);
 zoomReset.onclick = $("walk").onclick;
 function updateCamera(dt) {
-  const matched = shot && ({R:51.872434,S:42.610554})[shot.n];
+  const matched = shot && ({J:51.872434,R:51.872434,S:42.610554})[shot.n];
   camera.fov = matched && !intro && !cinema.active ? matched : 65;
   if (cinema.active) {
     if (cinema.running) time += dt;
@@ -1151,7 +1156,7 @@ function frame(now) {
         ? "ภาพประกอบจำลอง"
         : "As-Built • " + person.y.toFixed(2) + " ม.";
     $("place").textContent = shot
-      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก", J: "อาคารหลังคาแดง", K: "สะพานสู่ลาน", L: "อาคารทรงกลม", M: "แสงสุดท้ายริมบ่อ", R:"หลังคาแดง · 0374", S:"อาคารกลม · 0372" }[shot.n] ??
+      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", N: "แอฟริกา · ยอดหิน", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก", J: "PA · มุมเต็มยอด", K: "สะพานสู่ลาน", L: "อาคารทรงกลม", M: "แสงสุดท้ายริมบ่อ", R:"หลังคาแดง · 0374", S:"อาคารกลม · 0372" }[shot.n] ??
         "มุมโดรน " + shot.n + " • จำลอง")
       : orbit && !local
         ? "ภาพรวม 4 โซน"
@@ -1213,7 +1218,7 @@ if (new URLSearchParams(location.search).get("view") === "all") {
   transition = null;
 }
 requestAnimationFrame(frame);
-const preset = new Map([["asia","A"],["landing","C"],["0374","R"],["0372","S"],["pavilion","J"],["bridge","K"],["rotunda","L"],["sunset","M"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view"));
+const preset = new Map([["rocks","N"],["asia","A"],["landing","C"],["0374","R"],["0372","S"],["pavilion","J"],["bridge","K"],["rotunda","L"],["sunset","M"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view"));
 if (preset) {
   if (new URLSearchParams(location.search).get("light") === "sunset") lighting.switchLight(true);
   $("angles").value = preset;

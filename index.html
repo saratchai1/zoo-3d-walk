@@ -78,12 +78,12 @@
             <option value="R">0374 · หลังคาแดง</option>
             <option value="S">0372 · อาคารกลม</option>
             <option value="M">ชมพระอาทิตย์ตก</option>
-            <option value="J">อาคารหลังคาแดง</option>
+            <option value="J">PA · มุมเต็มยอด</option>
             <option value="K">สะพานสู่ลาน</option>
             <option value="L">อาคารทรงกลม</option>
             <option value="A">เอเชีย · ราวกิ่งไม้</option>
             <option value="H">แอฟริกา · ศาลามุงจาก</option>
-            <option value="G">แอฟริกา · ซุ้มหินริมน้ำ</option><option value="E">เอเชีย · แนวขอบบ่อ</option>
+            <option value="N">แอฟริกา · ยอดหิน</option><option value="G">แอฟริกา · ซุ้มหินริมน้ำ</option><option value="E">เอเชีย · แนวขอบบ่อ</option>
             <option value="F">แอฟริกา · หลังคารัศมี</option>
             <option value="D">แอฟริกา · ซุ้มหินคู่</option>
             <option value="C">เอเชีย · ชานริมน้ำ</option>
@@ -308,7 +308,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js?v=struct20").catch((e) => {
+      import("./walk.js?v=pb21").catch((e) => {
         console.error(e);
         fail();
       });

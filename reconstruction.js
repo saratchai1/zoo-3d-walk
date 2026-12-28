@@ -1,4 +1,4 @@
-import { precinct, paPbLevel, pb2Grid } from "./precinct.js?v=struct20";
+import { precinct, paPbLevel, pb2Grid, pb2Center, drumPoint, wingLevel } from "./precinct.js?v=pb21";
 import portal from "./mvs-f.js";
 import { cad } from "./cad-data.js";
 import * as T from "three";
@@ -337,89 +337,90 @@ export function reconstruct() {
       const a = (i * Math.PI) / 48;
       return [x + rx * Math.cos(a), y + ry * Math.sin(a)];
     });
-  // PB2-S2-04, S2-04-1-1 and S2-04-2-1. Roof finish and
-  // skylight slope are visual offsets above the structural references.
-  const finTop = paPbLevel(10), beamTop = paPbLevel(13.2);
-  const hall = ellipse(224, 97, 53, 45);
-  wall("Auditorium", hall, -2, 9.4, finish(0x242323,.29));
-  wall("Auditorium band", hall, 9.4, finTop, clad);
-  const crown = ellipse(224, 97, 2, 2);
-  ribbon("Radial roof", hall, crown, finTop, beamTop, finish(0x705751));
-  cap("Skylight", crown, beamTop, finish(0x4f3830));
-  // 0017: projecting apron, radial seams, two opposed tapered skylights.
-  const apron = ellipse(224, 97, 61, 53);
-  const drip=ellipse(224,97,59,51);
-  ribbon("Entry canopy", hall, drip, 8.4, 7.62, finish(0x54433e));
-  ribbon("Glazed outer eave",drip,apron,7.62,7.35,finish(0x466271,.24));
-  wall("Canopy drip edge", apron, 7.03, 7.35, bronze);
-  cap("PB2 drum floor",hall,paPbLevel(1),clad);
-  wall("Hall upper cladding", ellipse(224, 97, 53.2, 45.2), 7.98, finTop-.04, finish(0xb6946d));
-  const radial = (angle, r) => [
-    224 + Math.cos(angle) * 53 * r,
-    97 + Math.sin(angle) * 45 * r,
-  ];
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12;
-    ribbon(
-      "Radial seam",
-      [radial(a - 0.006, 0.05), radial(a - 0.006, 1)],
-      [radial(a + 0.006, 0.05), radial(a + 0.006, 1)],
-      [beamTop+.025, finTop+.025],
-      [beamTop+.025, finTop+.025],
-      finish(0x38251e),
-      false,
-    );
+  // PB2 S9-121 GL24: sampled truss top, from centre to eave (metres).
+  // S9-38 GL31 is the 18.45 m shingle reference. The 18.26 callout
+  // on other sections describes framing, not a uniform roof elevation.
+  const heights=[18.4,18.33,18.15,17.94,17.6,17.25,16.72,16.25,15.56,14.76,14.07];
+  function level(r) {
+    const f=Math.max(0,Math.min(10,r*10)),i=Math.min(9,Math.floor(f));
+    return paPbLevel(heights[i]+(heights[i+1]-heights[i])*(f-i)+.05);
   }
-  for (const a of [-0.726, 2.35]) {
-    const fan = (t, r) => radial(a + t * 0.173, r);
-    const level = (r) => beamTop+.24 - (beamTop-finTop+.13)*r;
-    for (let j = 0; j < 4; j++) {
-      const l = -1 + j * 0.5,
-        r = l + 0.46;
-      ribbon(
-        "Glazed roof lights",
-        [fan(l, 0.21), fan(l, 0.99)],
-        [fan(r, 0.21), fan(r, 0.99)],
-        [level(0.21), level(0.99)],
-        [level(0.21), level(0.99)],
-        finish(0x42616f,.48),
-        false,
-      );
-    }
-    for(let j=0;j<8;j++){
-      const r0=0.21+j*0.0975,r1=r0+0.0975;
-      for(let k=0;k<4;k++){
-        const lo=-1+k*0.5,hi=lo+0.46;
-        const p=k%2?hi:lo,q=k%2?lo:hi;
-        ribbon("Roof truss", [fan(p,r0),fan(q,r1)],
-          [fan(p+0.042,r0),fan(q+0.042,r1)],
-          [level(r0)+0.035,level(r1)+0.035],
-          [level(r0)+0.035,level(r1)+0.035],finish(0x9ba9ab),false);
+  const ring=r=>Array.from({length:96},(_,i)=>drumPoint(i*Math.PI/48,r));
+  const hall=ring(1), finTop=paPbLevel(10), eave=level(1);
+  wall("Auditorium",hall,-2,finTop,finish(0x242323,.29));
+  wall("Auditorium band",hall,finTop,eave,clad);
+  const apron=ring(1.173), drip=ring(1.125);
+  ribbon("Entry canopy",hall,drip,8.4,7.62,finish(0x54433e));
+  ribbon("Glazed outer eave",drip,apron,7.62,7.35,finish(0x466271,.24));
+  wall("Canopy drip edge",apron,7.03,7.35,bronze);
+  cap("PB2 drum floor",hall,paPbLevel(1),clad);
+  wall("Hall upper cladding",ring(1.006),9.95,eave-.04,finish(0xb6946d));
+  {
+  const lights=[-.726,2.35], half=.173;
+  // Same tessellation for glazing and shingles. No overlapping roof planes.
+  const points=[pb2Center], ys=[level(0)], solid=[], glazed=[];
+  const segments=192, bands=20, step=2*Math.PI/segments;
+  const id=(i,j)=>i===0?0:1+(i-1)*segments+j%segments;
+  for(let i=1;i<=bands;i++)for(let j=0;j<segments;j++){
+    points.push(drumPoint(j*step,i/bands));ys.push(level(i/bands));
+    const a=(j+.5)*step;
+    const faces=i>4 && lights.some(b=>Math.cos(a-b)>Math.cos(half))?glazed:solid;
+    faces.push(id(i-1,j),id(i,j+1),id(i,j));
+    if(i>1)faces.push(id(i-1,j),id(i-1,j+1),id(i,j+1));
+  }
+  function skin(name,indices,mat){
+    const vertices=[...new Set(indices)],index=new Map(vertices.map((v,i)=>[v,i]));
+    mesh(name,vertices.map(i=>points[i]),vertices.map(i=>ys[i]),indices.map(i=>index.get(i)),mat);
+  }
+  skin("Radial roof",solid,finish(0x755956));
+  skin("Glazed roof lights",glazed,finish(0x3d6472,.29));
+  const seams=finish(0x2e211d),frames=finish(0x182327);
+  function rib(a,start,width,material,name){
+    const edge=sign=>Array.from({length:bands-start+1},(_,j)=>{
+      const r=(j+start)/bands;
+      return drumPoint(a+sign*width/Math.max(.18,r),r);
+    });
+    const h=edge(0).map((_,i)=>level((i+start)/bands)+.04);
+    ribbon(name,edge(-1),edge(1),h,h,material,false);
+  }
+  for(let j=0;j<24;j++)rib(j*Math.PI/12,1,.0046,seams,"Radial seam");
+  for(const angle of lights){
+    const lo=Math.round((angle-half)/step), hi=Math.round((angle+half)/step);
+    for(let j=0;j<=4;j++)rib((lo+(hi-lo)*j/4)*step,4,.004,frames,"Roof truss");
+    for(let j=4;j<=19;j+=2){
+      const row=r=>Array.from({length:hi-lo+1},(_,i)=>drumPoint((i+lo)*step,r));
+      const r=j/bands;
+      for(let n=0;n<4;n++){
+        const a=(lo+(hi-lo)*n/4)*step, b=a+(hi-lo)*step/4;
+        const start=n%2?a:b,end=n%2?b:a;
+        const strip=w=>[drumPoint(start+w,r),drumPoint(end+w,r+.1)];
+        const h=[level(r)+.06,level(r+.1)+.06];
+        ribbon("PB2 roof light diagonal",strip(-.002),strip(.002),h,h,finish(0x728a8b),false);
       }
+      ribbon("Roof light frames",row(r),row(r+.006),level(r)+.05,level(r+.006)+.05,frames,false);
     }
-    for (let j = 0; j < 9; j++) {
-      const f = 0.21 + j * 0.0975;
-      ribbon(
-        "Roof light frames",
-        [fan(-1, f), fan(1, f)],
-        [fan(-1, f + 0.009), fan(1, f + 0.009)],
-        level(f) + 0.05,
-        level(f) + 0.03,
-        finish(0x1d252a),
-        false,
-      );
-    }
+  }
   }
   // PB2 structural grid in metres, projected into the existing site frame.
   const arc = curve(pb2Grid,192);
-  const tilt = arc.map(()=>beamTop+.14);
+  const tilt=arc.map(p=>wingLevel(...p));
   // Interior floor plates are schematic. SFL tags on S2-04 refer
   // to separate structural surfaces, not to the shingle finish.
   cap("PB2 ground level",arc,paPbLevel(1),finish(0xb6a794));
   cap("PB2 upper slab",arc,paPbLevel(4.95),finish(0x8a7765));
-  cap("Crescent roof", arc, tilt, finish(0x928584));
+  // Subdivide long triangulation edges so the curved slope follows the grid.
+  const roofPts=arc.slice(), roofFaces=[];
+  function refine(i,j,k,depth){
+    const [a,b,c]=[i,j,k].map(n=>roofPts[n]);
+    if(!depth){roofFaces.push(i,j,k);return;}
+    const mid=(p,q)=>roofPts.push([(p[0]+q[0])/2,(p[1]+q[1])/2])-1;
+    const x=mid(a,b),y=mid(b,c),z=mid(c,a);
+    refine(i,x,z,depth-1);refine(x,j,y,depth-1);refine(z,y,k,depth-1);refine(x,y,z,depth-1);
+  }
+  for(const [i,j,k] of T.ShapeUtils.triangulateShape(arc.map(p=>new T.Vector2(...p)),[])) refine(k,j,i,2);
+  mesh("Crescent roof",roofPts,roofPts.map(p=>wingLevel(...p)),roofFaces,finish(0x928584));
   for(const [curvePoints,label] of [[arc.slice(0,111),"Outer parapet"],[arc.slice(110),"Inner parapet"]]){
-    const h=curvePoints.map(()=>beamTop+.14);
+    const h=curvePoints.map(p=>wingLevel(...p));
     ribbon(label,curvePoints,curvePoints,h,h.map(v=>v+.56),finish(0xb69a79),false);
   }
   const apronSteps=curve([[136,146],[141,151],[152,157],[173,165],[198,172]],42);
@@ -444,7 +445,7 @@ export function reconstruct() {
   );
   wall("Crescent facade", arc, -2, finTop, finish(0x342b29,.29));
   // Curved soffit with a light border visible from the central drum, 0372.
-  const soffit=arc.map(([u,v])=>[u+(224-u)*.022,v+(97-v)*.022]);
+  const soffit=arc.map(([u,v])=>[u+(pb2Center[0]-u)*.022,v+(pb2Center[1]-v)*.022]);
   ribbon("Inner roof edging",arc,soffit,tilt.map(h=>h+.04),tilt.map(h=>h+.04),trim);
   // Approximate slatted sun screen visible at 00:03 in the low flight.
   const screen = [],
@@ -864,8 +865,8 @@ export function reconstruct() {
   columns.forEach((m, i) => fins.setMatrixAt(i, m));
   fins.name = "Facade fins";
   group.add(fins);
-  const band = ellipse(224, 97, 53.4, 45.4);
-  for (const h of [1, 4.35, 8.6]) wall("Floor band", band, h, h + 0.24, trim);
+  const band = ring(1.008);
+  for (const h of [paPbLevel(1), paPbLevel(5), 8.6]) wall("Floor band", band, h, h + 0.24, trim);
   function raised(name, path, r, h) {
     const line = curve(path, 72);
     const edge = (sign) =>

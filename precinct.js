@@ -4,39 +4,59 @@
 // There is no common surveyed benchmark at either facade.
 export const paPbLevel = metres => metres + .12;
 
-// PB2-S2-04, S-GRID arcs from 22A1..22A3, 2266..226A, 22A4..22AB,
-// 2270..227B. Local drawing centre (504.617,2051.009) mm held at
-// existing drum centre (224,97). End trim from 0372, no scale fit.
+// PB2 G23 leader 3BBDF and G27 column 76DB6 (block insertion 76346).
+// Frame S2-04: local x to south, y to east; rotation from 27 grid matches.
+// Convert once through the inverse of world(), not the earlier photo fit.
+export function pb2Point(x,y) {
+  const angle=.0046750816, c=Math.cos(angle), s=Math.sin(angle);
+  const east=687583.897422037 + y*c + x*s;
+  const north=1550113.5375386 + y*s - x*c;
+  const i=(1550150-north+60)*950/420, j=(240-(east-687400))*679/300;
+  return [.813165107*i+.004168554*j+47.54507,-.004168554*i+.813165107*j-4.33082];
+}
+export const pb2Center=pb2Point(0,0);
+// S2-04 K grid. Cladding projects beyond the structural axes.
+export const drumPoint=(a,r=1)=>pb2Point(27.65*r*Math.cos(a),-20.65*r*Math.sin(a));
+// Wing chords rise inwards by 1.60 m per 23.40 m on S9-20.
+// Extrapolated across intermediate bays, with a thin roof finish.
+export function wingLevel(u,v){
+  const x=(u-pb2Center[0])*.5437,y=(v-pb2Center[1])*.5433;
+  const r=Math.hypot(x,y)||1;
+  const inner=r/Math.max(.001,Math.hypot(x/33,y/26));
+  return paPbLevel(14.31-Math.max(0,Math.min(25,r-inner))*(1.60/23.40));
+}
+// S-GRID arcs 22A1..22A3, 2266..226A, 22A4..22AB, 2270..227B.
+// Offsets from (504.617,2051.009) mm. Trim at western break from 0372.
 export const pb2Grid = [
-  [157.28297, 160.78361], [151.97885, 156.24045], [147.03334, 151.30887], [142.43733, 145.96084],
-  [138.2452, 140.15181], [134.57345, 134.0002], [131.44987, 127.55258], [128.92658, 120.92314],
-  [127.04627, 114.20631], [125.77862, 107.34723], [125.13395, 100.40175], [125.10825, 93.42188],
-  [125.64305, 86.45511], [126.72652, 79.55243], [128.35185, 72.75706], [130.56327, 66.03241],
-  [133.45642, 59.40286], [136.95038, 53.06973], [141.01516, 47.08738], [145.62438, 41.58347],
-  [150.64928, 36.57264], [156.00507, 31.91761], [161.66662, 27.6402], [167.87856, 23.63716],
-  [174.77328, 19.81398], [181.86715, 16.37487], [189.13882, 13.33018], [196.59227, 10.6719],
-  [204.24758, 8.48177], [212.03812, 6.83701], [219.92515, 5.7458], [227.97644, 5.20132],
-  [236.22528, 5.13911], [244.46398, 5.5531], [252.6651, 6.4419], [261.06556, 7.8383],
-  [269.82568, 9.71959], [278.48986, 12.00279], [287.03971, 14.68304], [293.77147, 17.11931],
-  [297.57246, 18.80211], [301.24687, 20.74617], [304.77677, 22.94202], [308.15323, 25.4269],
-  [311.39548, 28.18013], [314.49344, 31.09495], [317.43909, 34.16381], [320.21178, 37.36571],
-  [322.62695, 40.80598], [324.5997, 44.518], [326.09994, 48.44512], [327.11714, 52.66203],
-  [327.46771, 57.20886], [327.04297, 61.74936], [325.85522, 66.1521], [323.22775, 71.46809],
-  [317.81572, 77.63293], [310.81012, 81.89812], [302.85095, 83.87398], [295.49265, 83.56111],
-  [289.72131, 82.04127], [284.32, 79.50173], [279.46697, 76.02628], [276.30726, 72.771],
-  [274.97944, 71.05925], [273.57306, 69.41151], [272.0912, 67.83139], [269.99564, 65.82135],
-  [266.8425, 63.14999], [263.50837, 60.70858], [260.00995, 58.50935], [256.27245, 56.51411],
-  [252.25543, 54.69185], [248.13084, 53.12859], [243.91534, 51.83065], [239.69246, 50.8119],
-  [235.52892, 50.04993], [231.3298, 49.51819], [227.10782, 49.21827], [222.87574, 49.14893],
-  [218.64616, 49.3089], [214.43177, 49.70134], [210.24531, 50.32506], [206.03413, 51.19206],
-  [201.77558, 52.34063], [197.59855, 53.75755], [193.5199, 55.43711], [189.65014, 57.32664],
-  [186.07276, 59.39472], [182.65058, 61.7109], [179.40078, 64.26359], [176.28506, 67.10149],
-  [173.34164, 70.30546], [170.71174, 73.77172], [168.41858, 77.46968], [166.50258, 81.34424],
-  [165.03071, 85.35728], [164.00232, 89.50634], [163.42954, 93.74252], [163.32748, 98.01577],
-  [163.70293, 102.27401], [164.53754, 106.46642], [165.82147, 110.54357], [167.55216, 114.48333],
-  [169.685, 118.27617], [172.16419, 121.85195], [174.96784, 125.17911], [178.0065, 128.17752],
-  [181.15963, 130.84889], [184.49377, 133.2903], [185.78734, 134.14401],
-];
+  [-35.93599, -35.004909], [-38.843436, -32.564455], [-41.55796, -29.911078], [-44.084666, -27.029605],
+  [-46.394223, -23.895544], [-48.422671, -20.572625], [-50.154659, -17.085992], [-51.561253, -13.497427],
+  [-52.61875, -9.857994], [-53.343919, -6.138062], [-53.730858, -2.36791], [-53.781478, 1.424181],
+  [-53.527302, 5.212102], [-52.974515, 8.96808], [-52.126574, 12.668613], [-50.959635, 16.3338],
+  [-49.421573, 19.9509], [-47.555321, 23.410113], [-45.376903, 26.68174], [-42.899988, 29.696296],
+  [-40.194495, 32.445138], [-37.307251, 35.00241], [-34.251789, 37.356125], [-30.895672, 39.563664],
+  [-27.167415, 41.677079], [-23.328875, 43.582869], [-19.391604, 45.275299], [-15.353474, 46.758745],
+  [-11.20315, 47.988903], [-6.976441, 48.923468], [-2.694372, 49.557791], [1.679871, 49.895938],
+  [6.164042, 49.973099], [10.645199, 49.791485], [15.10842, 49.351698], [19.682677, 48.637179],
+  [24.455009, 47.661107], [29.177297, 46.466172], [33.839508, 45.054913], [37.512031, 43.766652],
+  [39.587285, 42.872351], [41.595087, 41.835441], [43.525652, 40.660974], [45.37432, 39.328664],
+  [47.151427, 37.849856], [48.850944, 36.282493], [50.468461, 34.630639], [51.992649, 32.90559],
+  [53.323719, 31.049159], [54.4157, 29.042755], [55.251923, 26.917005], [55.827063, 24.631268],
+  [56.041522, 22.162774], [55.83445, 19.693649], [55.21184, 17.295355], [53.811318, 14.39332],
+  [50.901426, 11.015458], [47.115206, 8.66132], [42.798561, 7.545976], [38.796565, 7.677283],
+  [35.650989, 8.472684], [32.701222, 9.82405], [30.044618, 11.68678], [28.309743, 13.438793],
+  [27.578883, 14.361824], [26.805652, 15.249662], [25.991741, 16.100363], [24.841933, 17.181419],
+  [23.113702, 18.616219], [21.288276, 19.925135], [19.374809, 21.101604], [17.332435, 22.165987],
+  [15.139006, 23.134924], [12.888458, 23.962574], [10.589882, 24.645595], [8.288757, 25.176892],
+  [6.021236, 25.568992], [3.735587, 25.83582], [1.438724, 25.976571], [-0.862416, 25.992],
+  [-3.160997, 25.882851], [-5.4501, 25.647481], [-7.722798, 25.286602], [-10.007663, 24.793416],
+  [-12.316803, 24.147006], [-14.580218, 23.355222], [-16.788767, 22.421262], [-18.882647, 21.374321],
+  [-20.816642, 20.231911], [-22.664953, 18.955517], [-24.418315, 17.551538], [-26.097281, 15.993304],
+  [-27.680659, 14.237086], [-29.092212, 12.340008], [-30.319477, 10.318819], [-31.340775, 8.203668],
+  [-32.119891, 6.01561], [-32.657194, 3.755982], [-32.94635, 1.45142], [-32.979402, -0.870814],
+  [-32.75293, -3.182378], [-32.277183, -5.455763], [-31.557769, -7.66417], [-30.596192, -9.795578],
+  [-29.416757, -11.845046], [-28.05017, -13.774767], [-26.508495, -15.567705], [-24.840779, -17.180798],
+  [-23.112547, -18.615598], [-21.287122, -19.924514], [-20.579383, -20.381542],
+].map(([x,y])=>pb2Point(x,y));
 
 export function precinct(T, root, world, arc, tilt) {
   const V = T.Vector3,
@@ -313,16 +333,16 @@ export function precinct(T, root, world, arc, tilt) {
   const beamR = [13.5,12.4,9.9,8,6.4,5.1,4,2.7,1.4];
   const topB = [16.025,17.4,18.7,20,21.275,22.575,23.875,25.175,26.475];
   for(let j=0;j<topB.length;j++){
-    const h=paPbLevel(topB[j])+.09;
-    const r=beamR[j]+(j===0?1.9:.4);
+    const h=paPbLevel(16.25+1.3*j);
+    const r=[15.6,12.7,10.2,8.3,6.7,5.4,4.3,3,1.7][j];
     const below=j?paPbLevel(topB[j-1]):glassTop;
     stitch(
       "Copper tier",
       sq(r, h),
-      sq(r - (j === 0 ? 2.55 : .79), h + .11),
+      sq(r - (j === 0 ? 2.55 : .65), h - .025),
       copper,
     );
-    stitch("Folded eave", sq(r, h), sq(r, h - 0.43), ridges);
+    stitch("Folded eave", sq(r, h), sq(r, h - (j===0?.5:.6)), ridges);
     for (let k = 0; k < 4; k++) {
       const i = (k * pi) / 2;
       // The intersecting section A is 25 mm higher at this level.
@@ -337,7 +357,7 @@ export function precinct(T, root, world, arc, tilt) {
         glow,
         i,
         0,
-        h - 0.44,
+        h - (j===0?.51:.61),
         r - 0.07,
         r * 1.96,
         0.145,
@@ -362,11 +382,19 @@ export function precinct(T, root, world, arc, tilt) {
   box("PA crown core",0x88412d,0,(peak+paPbLevel(26.475))/2,0,1.35,3.105,1.35);
   box("Spire collar",roof,0,paPbLevel(27.313)-.38,0,2.42,.76,2.42);
   box("PA crown cross beam",0x904530,0,paPbLevel(27.338)-.075,0,2.43,.15,.22);
-  // Crown cladding and finial above the structure interpreted from imagery.
-  add("Finial",new T.CylinderGeometry(.42,1.62,1,4),0xb15b40,
-    pos(0,peak-1.03,0),1,2.55,1,rot+pi/4);
-  for(let j=0;j<4;j++) add("Finial rings",pole,brass,pos(0,peak+.29+j*.26,0),.51-j*.1,.12,.51-j*.1);
-  add("Finial tip",pole,brass,pos(0,peak+1.13,0),.07,1.62,.07);
+  // AR-PA-301 section. Local drawing Z plus 0.866 gives the road datum.
+  // Section geometry is used for the contour, with radial symmetry assumed.
+  const profile=[[27.25,1.2],[27.4,1.326],[29.7,.741],[30.1,.49],[30.35,.475],
+    [31.08,.358],[31.23,.334],[31.91,.225],[32.06,.201],[32.8,.083],
+    [32.95,.075],[35.5,.048],[35.6,.047],[37.5,.027],[37.54,.06],[38.004,.021],[39.62,.005]];
+  for(let i=1;i<profile.length;i++){
+    const [lo,r]=profile[i-1],[hi,t]=profile[i],n=lo<32.8?4:12;
+    add("PA AR spire",new T.CylinderGeometry(t,r,1,n),lo<32.8?0xb45637:0xad8250,
+      pos(0,paPbLevel((lo+hi)/2),0),1,hi-lo,1,rot+pi/4);
+  }
+  for(const [h,r] of [[27.35,1.36],[29.73,.79],[30.33,.58],[31.12,.43],[31.99,.316],[32.87,.144],[35.55,.1]]){
+    add("PA AR moulding",new T.CylinderGeometry(r*.85,r,1,8),0x8c492a,pos(0,paPbLevel(h),0),1,.085,1,rot);
+  }
   box("Bridge landing", white, 0, lift+0.83, 22.45, 10, 0.52, 4.1);
   // 0374 and 0019: pale side margins, segmented central paving and widened end.
   for (const sign of [-1, 1])
@@ -413,21 +441,22 @@ export function precinct(T, root, world, arc, tilt) {
       );
   }
   // Standing seams radiate across the crescent between its two parapets.
-  const topAt=(u,v,dh)=>world([u,v],tilt[0]+dh);
+  const [cx,cy]=pb2Center;
+  const topAt=(u,v,dh)=>world([u,v],wingLevel(u,v)+dh);
   const hits=(a)=>{
     const dx=Math.cos(a),dz=Math.sin(a),out=[];
     for(let j=0;j<arc.length;j++){
       const [x,y]=arc[j],[u,v]=arc[(j+1)%arc.length];
-      const s=(x-224)*dz-(y-97)*dx,t=(u-224)*dz-(v-97)*dx;
+      const s=(x-cx)*dz-(y-cy)*dx,t=(u-cx)*dz-(v-cy)*dx;
       if((s>0)===(t>0))continue;
-      const f=s/(s-t),d=(x+(u-x)*f-224)*dx+(y+(v-y)*f-97)*dz;
+      const f=s/(s-t),d=(x+(u-x)*f-cx)*dx+(y+(v-y)*f-cy)*dz;
       if(d>0)out.push(d);
     }
-    return out.sort((a,b)=>a-b).map(d=>topAt(224+dx*d,97+dz*d,.046));
+    return out.sort((a,b)=>a-b).map(d=>topAt(cx+dx*d,cy+dz*d,.046));
   };
   for(let j=0;j<576;j++){
     const [a,b]=hits(tau*j/576);
-    if(a && b && a.distanceTo(b)>.4)bar("Radial standing seam",0x796b6b,a,b,.051,cube);
+    if(a && b && a.distanceTo(b)>.4)bar("Radial standing seam",0x716567,a,b,.049,cube);
   }
   for(let i=0;i<arc.length-1;i++){
     const a=arc[i],b=arc[i+1];
@@ -489,16 +518,17 @@ export function precinct(T, root, world, arc, tilt) {
   for(let u=25;u<32;u+=2.4)
     box("Annex vents",0x4c5052,u,2,16,.64,.78,.12);
   // PB2 levels from S2-04-1-1. The projecting finish is independent.
-  const beam=paPbLevel(13.20), column=paPbLevel(12);
+  const column=paPbLevel(12);
   for(let i=0;i<arc.length-1;i++){
     const a=arc[i],b=arc[i+1];
+    const beam=Math.min(paPbLevel(13.20),tilt[i]-.22);
     bar("PB2 edge beam",0x674a38,world(a,beam-.15),world(b,beam-.15),.3,cube);
     if(i%6===0)bar("PB2 head connection",0x7d614d,world(a,column),world(a,beam-.3),.22,cube);
     if(i%6===0)bar("PB2 roof column",0x604635,world(a,paPbLevel(1)),world(a,column),.28,cube);
   }
   // Angular spacing and canopy supports on the circular hall.
   const radial = (a, f, y) =>
-    world([224 + 53 * f * Math.cos(a), 97 + 45 * f * Math.sin(a)], y);
+    world(drumPoint(a,f),y);
   for (let j = 0; j < 96; j++) {
     const a = (tau * j) / 96,
       b = (tau * (j + 1)) / 96;
@@ -513,8 +543,8 @@ export function precinct(T, root, world, arc, tilt) {
     bar(
       "Raised drum cornice",
       0xd5b690,
-      radial(a, 1.013, paPbLevel(10)+.05),
-      radial(b, 1.013, paPbLevel(10)+.05),
+      radial(a, 1.013, paPbLevel(13.95)),
+      radial(b, 1.013, paPbLevel(13.95)),
       0.17,
       cube,
     );
@@ -535,6 +565,12 @@ export function precinct(T, root, world, arc, tilt) {
       0.18,
       cube,
     );
+    if(j%4===0){
+      // Split the upper cladding at radial bay lines.
+      bar("PB2 upper joint",0x684931,radial(a,1.009,10.12),radial(a,1.009,14.08),.041,cube);
+      for(const s of [-1,1])bar("PB2 hanger",0x503b32,radial(a,1.012,12.18),
+        radial(a+s*.024,1.012,10.12),.038);
+    }
     if (j % 4 === 0) {
       const at = radial(a, 1.15, 7.36);
       for (const s of [-1, 1])
@@ -678,9 +714,17 @@ export function precinct(T, root, world, arc, tilt) {
     }
   }
   // 0372, recessed glazing and warm lintel at the western termination.
+  // AR-027 Rev.1: overflow at the perimeter gutter. Profiles and
+  // spacing are illustrative, not coordinated drainage construction details.
+  const channel=mat(0x675d54,{metalness:.28,roughness:.5});
+  for(let i=0;i<110;i++){
+    const a=arc[i],b=arc[i+1];
+    const lip=p=>p.map((v,k)=>v+(pb2Center[k]-v)*.008);
+    bar("PB2 roof gutter",channel,topAt(...lip(a),.06),topAt(...lip(b),.06),.14,cube);
+  }
   const endPoint = (t,h) => world(arc[0].map((v,k)=>v+(arc.at(-1)[k]-v)*t+.15),h);
   for (const [lo,hi,color] of [[1.3,2,0x443932],[2,paPbLevel(10),0x302e2c],[paPbLevel(10),tilt[0],0xb39877]]) {
-    stitch("West wing return",[endPoint(0,lo),endPoint(1,lo)],[endPoint(0,hi),endPoint(1,hi)],mat(color));
+    stitch("West wing return",[endPoint(0,lo),endPoint(1,lo)],[endPoint(0,hi),endPoint(1,hi===tilt[0]?tilt.at(-1):hi)],mat(color));
   }
   for(let i=0;i<=22;i++)
     bar("Return mullions",0x816849,endPoint(i/22,2),endPoint(i/22,paPbLevel(10)),.095);
