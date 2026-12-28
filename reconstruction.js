@@ -111,6 +111,7 @@ export function syncProxies(group, enabled) {
           const [u, v] = imagePoint(pt);
           if (
             ((u - 224) / 55) ** 2 + ((v - 97) / 46) ** 2 < 1 ||
+            ((u - 487) / 17) ** 2 + ((v - 88) / 15) ** 2 < 1 ||
             ((u - 297) / 34) ** 2 + ((v - 55) / 33) ** 2 < 1
           )
             m.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0));
@@ -635,17 +636,153 @@ export function reconstruct() {
     ],
     48,
   );
-  const side = (sign) =>
+  const side = (sign, width = () => 4.4) =>
     crossing.map(([x, y], i) => {
       const a = crossing[Math.max(0, i - 1)],
         b = crossing[Math.min(i + 1, crossing.length - 1)],
         dx = b[0] - a[0],
         dy = b[1] - a[1],
-        s = (sign * 4.4) / Math.hypot(dx, dy);
+        s = (sign * width(i)) / Math.hypot(dx, dy);
       return [x - dy * s, y + dx * s];
     });
   const deck = side(1).concat(side(-1).reverse());
-  cap("Observed crossing • visual only", deck, 2.2);
+  // Asia 03:42–03:48. Curved screens enclose a central strip of paving
+  // and recesses of varying width. Dimensions are illustrative only.
+  const brick = finish(0x924938),
+    coping = finish(0xc27961),
+    pavers = finish(0xc89e88),
+    shadow = finish(0x60483f);
+  cap("Observed crossing • visual only", deck, 2.2, pavers);
+  const flutes = [];
+  function beam(list, a, b, r) {
+    const v = b.clone().sub(a),
+      length = v.length();
+    if (length < 0.0001) return;
+    list.push(
+      new T.Matrix4().compose(
+        a.clone().lerp(b, 0.5),
+        new T.Quaternion().setFromUnitVectors(
+          new T.Vector3(0, 1, 0),
+          v.normalize(),
+        ),
+        new T.Vector3(r, length, r),
+      ),
+    );
+  }
+  function poles(name, list, mat) {
+    const obj = new T.InstancedMesh(
+      new T.CylinderGeometry(0.91, 1, 1, 6),
+      mat,
+      list.length,
+    );
+    obj.name = name;
+    list.forEach((v, i) => obj.setMatrixAt(i, v));
+    group.add(obj);
+  }
+  for (const sign of [-1, 1]) {
+    const width = (i) =>
+      4.95 +
+      (1.48 + 0.94 * Math.sin(i * 0.6 + sign * 1.5)) *
+        Math.sin((Math.PI * i) / 48) ** 2;
+    const border = side(sign, width),
+      inner = side(sign, (i) => width(i) - 0.32),
+      edgeLine = side(sign);
+    const crest = border.map((_, i) => 3.4 + 0.15 * Math.sin(i * 0.29 + sign));
+    ribbon(
+      "Recessed crossing verge",
+      edgeLine,
+      border,
+      2.1,
+      2.1,
+      shadow,
+      false,
+    );
+    ribbon("Weathering red screen", border, border, 1.55, crest, brick, false);
+    ribbon("Balustrade lining", inner, inner, 2.07, crest, brick, false);
+    ribbon("Panel coping", inner, border, crest, crest, coping, false);
+    ribbon(
+      "Pale deck trim",
+      edgeLine,
+      side(sign, () => 4.21),
+      2.22,
+      2.22,
+      trim,
+      false,
+    );
+    for (let j = 1; j < border.length; j++) {
+      const a = world(border[j - 1], 1.58),
+        b = world(border[j], 1.58);
+      const n = Math.max(1, Math.ceil(a.distanceTo(b) / 0.29));
+      for (let k = 0; k < n; k++) {
+        const base = a.clone().lerp(b, k / n);
+        beam(
+          flutes,
+          base,
+          base.clone().setY(T.MathUtils.lerp(crest[j - 1], crest[j], k / n)),
+          0.021,
+        );
+      }
+    }
+  }
+  poles("Bridge screen battens", flutes, finish(0x71382d));
+  // Orbit Asia 00:51. Outline traced on the fenced orthophoto.
+  // Approximate elevations only, independent of walk navigation.
+  const jetty = curve([[934,337],[947,330],[955,324],[959,325],
+    [959,336],[952,340],[942,340]], 44, true).slice(0,-1);
+  const timber = finish(0xa46656);
+  cap("Leaf landing", jetty, 0.84, timber);
+  wall("Landing rim", jetty, 0.54, 0.84, bronze);
+  const truss = [];
+  const ramp = (s,t) => world([957-9*t+s,303+31*t+0.29*s],2.2-1.31*t);
+  ribbon("Landing ramp", [[955,302.42],[946,333.42]],
+    [[959,303.58],[950,334.58]],[2.2,0.89],[2.2,0.89],timber,false);
+  for (const s of [-1.86,1.86]) {
+    for (const h of [-0.08,-0.52])
+      beam(truss,ramp(s,0).setY(2.2+h),ramp(s,1).setY(0.89+h),0.063);
+    for(let i=0;i<20;i++){
+      const a=ramp(s,i/20), b=ramp(s,(i+1)/20);
+      a.y-=i%2?0.52:0.08;
+      b.y-=i%2?0.08:0.52;
+      beam(truss,a,b,0.044);
+    }
+  }
+  poles("Landing truss", truss, bronze);
+
+  // Orbit Africa 00:11. Two separate portals digitised on the crop.
+  const strata = [0x975647,0x9e5b4a,0xa66453,0x87483d].map(c=>finish(c));
+  const block = new T.DodecahedronGeometry(1,0);
+  block.setIndex(Array.from({length:block.attributes.position.count},(_,i)=>i));
+  const pieces = strata.map(()=>[]);
+  function outcrop(a,b,height,radius,seed) {
+    const delta=b.clone().sub(a);
+    const rock=new T.Mesh(block,strata[seed%4]);
+    rock.position.copy(a).lerp(b,0.5);
+    rock.rotation.set(0.09*Math.sin(seed),-Math.atan2(delta.z,delta.x),0.06*Math.cos(seed),'YXZ');
+    rock.scale.set(delta.length()*0.63,height,radius);
+    rock.name="Africa sandstone portal";
+    rock.castShadow=rock.receiveShadow=true;
+    rock.updateMatrix();
+    pieces[seed%4].push(rock.matrix);
+  }
+  for(const [u,v,w,k] of [[475,90,487,75],[496,100,499,84]]){
+    const at=(t,y)=>world([u+(w-u)*t,v+(k-v)*t],y);
+    for(const t of [0.12,0.88]){
+      for(let j=0;j<8;j++){
+        const r=0.16+0.025*Math.cos(j*4+t);
+        outcrop(at(t-r,0.32+j*0.68),at(t+r,0.32+j*0.68),0.69,1.43+0.17*Math.cos(j*3),j);
+      }
+    }
+    outcrop(at(0,4.78),at(1,4.78),0.98,1.35,1);
+    for(let j=0;j<8;j++)
+      outcrop(at(j/8-0.05,5.21),at(j/8+0.18,5.21),0.52+0.15*Math.cos(j),1.18,j);
+  }
+  pieces.forEach((matrices,i)=>{
+    const rocks=new T.InstancedMesh(block,strata[i],matrices.length);
+    rocks.name="Africa sandstone portal";
+    rocks.castShadow=rocks.receiveShadow=true;
+    matrices.forEach((matrix,j)=>rocks.setMatrixAt(j,matrix));
+    group.add(rocks);
+  });
   wall("Deck fascia", deck, 1.5, 2.2, stone);
   for (const i of [6, 17, 29, 40])
     building("Pier", ellipse(...crossing[i], 1.6, 1.6), 1.55);
@@ -682,9 +819,41 @@ export function reconstruct() {
       });
     const l = edge(-1),
       right = edge(1);
-    ribbon(name, l, right, h, h, photo, false);
+    const west = name === "West promenade";
+    ribbon(name, l, right, h, h, west ? finish(0x998679) : photo, false);
+    if (west) {
+      const joints = [];
+      for (let j = 0; j < line.length - 1; j++) {
+        const a = world(l[j], h + 0.009),
+          b = world(right[j], h + 0.009);
+        const n = Math.ceil(
+          world(line[j], 0).distanceTo(world(line[j + 1], 0)) / 0.38,
+        );
+        for (let k = 0; k < n; k++)
+          beam(
+            joints,
+            a.clone().lerp(world(l[j + 1], h + 0.009), k / n),
+            b.clone().lerp(world(right[j + 1], h + 0.009), k / n),
+            0.013,
+          );
+      }
+      poles("Walk deck joints", joints, finish(0x5e4e44));
+    }
+
     for (const e of [l, right])
-      ribbon(name + " edge", e, e, -1.95, h, stone, false);
+      if (west) {
+        const lower = e.map((_, j) => h - 0.78 + 0.11 * Math.sin(j * 2));
+        ribbon(name + " edge", e, e, lower, h, finish(0x8b7e70), false);
+        ribbon(
+          name + " underside",
+          e,
+          e,
+          -1.95,
+          lower,
+          finish(0x605244),
+          false,
+        );
+      } else ribbon(name + " edge", e, e, -1.95, h, stone, false);
   }
   raised(
     "West promenade",
@@ -708,6 +877,49 @@ export function reconstruct() {
     3.1,
     1.05,
   );
+  // The west walk has irregular branch-like balustrades (00:27).
+  const branches = [],
+    rail = group.getObjectByName("West promenade").geometry.attributes.position;
+  for (const offset of [0, rail.count / 2]) {
+    let last = null,
+      foot = null;
+    for (let j = 0; j < rail.count / 2; j++) {
+      const a = new T.Vector3().fromBufferAttribute(rail, offset + j);
+      const top = a
+        .clone()
+        .add(
+          new T.Vector3(
+            0.12 * Math.sin(j),
+            1.02 + 0.09 * Math.sin(j * 2),
+            0.09 * Math.cos(j),
+          ),
+        );
+      if (last) {
+        const mid = last.clone().lerp(top, 0.5);
+        mid.y += 0.065 * Math.sin(j * 3);
+        beam(branches, last, mid, 0.075);
+        beam(branches, mid, top, 0.069);
+        if (j % 2 === 0) {
+          const elbow = a
+            .clone()
+            .lerp(foot, 0.32)
+            .add(new T.Vector3(0.13, 0.38, 0.04));
+          beam(branches, a, elbow, 0.108);
+          beam(branches, elbow, last, 0.084);
+          beam(branches, elbow, top, 0.066);
+        } else
+          beam(
+            branches,
+            a.clone().lerp(top, 0.43),
+            foot.clone().lerp(last, 0.34),
+            0.055,
+          );
+      } else beam(branches, a, top, 0.1);
+      last = top;
+      foot = a;
+    }
+  }
+  poles("Sculpted branch railing", branches, finish(0x95846a));
   raised(
     "Bank walk",
     [

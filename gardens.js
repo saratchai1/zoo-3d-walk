@@ -165,6 +165,7 @@ export function gardens(derived) {
   ]) {
     distant = group === overhead;
     for (const [x, y, z, strength] of group) {
+      if (!isAsia && ((x-190)/10)**2 + ((z-180)/11)**2 < 1) continue;
       const palm = isAsia && z < 40 && rand() < 0.55;
       const big =
         (palm || strength > 57) &&
@@ -195,7 +196,7 @@ export function gardens(derived) {
         top = new T.Vector3(x + 0.35 * rand(), y + height, z + 0.25);
       twig.pole(base, top, big ? 0.19 : 0.08, bark);
       // Timber braces visible in the Africa planting beds (01:05, 02:06).
-      if (!isAsia && big) {
+      if (big && (!isAsia || z > 115 || palm)) {
         const legs = Array.from(
           { length: 4 },
           (_, k) =>
@@ -313,7 +314,7 @@ export function gardens(derived) {
     }
   }
   const wood = 0x805633;
-  for (const name of ["West promenade", "Bank walk", "Landing"]) {
+  for (const name of ["Bank walk", "Landing"]) {
     const edge = derived.getObjectByName(name).geometry.attributes.position;
     for (let start of [0, edge.count / 2]) {
       let prev;

@@ -70,6 +70,10 @@
           <button id="cadToggle" aria-pressed="false">เทียบแบบ</button
           ><select id="angles" aria-label="มุมโดรนจำลอง">
             <option value="">มุม DJI</option>
+            <option value="A">เอเชีย · ราวกิ่งไม้</option>
+            <option value="D">แอฟริกา · ซุ้มหินคู่</option>
+            <option value="C">เอเชีย · ชานริมน้ำ</option>
+            <option value="B">เอเชีย · สะพานโค้ง</option>
             <option value="17">17 · หลังคาโค้ง</option>
             <option value="18">18 · ปีกอาคาร</option>
             <option value="20">20 · นกกระเรียน</option>
@@ -290,7 +294,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js?v=r18e").catch((e) => {
+      import("./walk.js?v=asia23").catch((e) => {
         console.error(e);
         fail();
       });

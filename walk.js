@@ -1,6 +1,6 @@
 import { drawingOverlay } from "./cad-view.js";
-import { gardens } from "./gardens.js?r18e";
-import { reconstruct, syncProxies } from "./reconstruction.js?r18e";
+import { gardens } from "./gardens.js?asia23";
+import { reconstruct, syncProxies } from "./reconstruction.js?asia23";
 import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js?v=r18d";
 import { habitat, water } from "./habitat.js?r18d";
@@ -159,6 +159,10 @@ let shot = null,
 // Reframed on observed subjects. Angles use DJI gimbal tags, not a camera solve.
 // Keep raw photo and telemetry files off the public site.
 const looks = {
+  A: ["buffalo", 106, 1, -4, 76, 37, 24],
+  C: ["crane", 57, 3.4, 419, 8, 9, 26],
+  D: ["africa", 190, 3, 180, 81, 23, 28],
+  B: ["crane", 48, 2, 389, 53, 37, 43],
   17: ["africa", 187, 6, 35, 47.9, 45.5, 86],
   18: ["africa", 129, 6, -54, -3.3, 45.5, 91],
   20: ["crane", 43, 3, 316, 42.8, 45.8, 91],
@@ -1119,7 +1123,8 @@ function frame(now) {
         ? "ภาพประกอบจำลอง"
         : "As-Built • " + person.y.toFixed(2) + " ม.";
     $("place").textContent = shot
-      ? "มุมโดรน " + shot.n + " • จำลอง"
+      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่" }[shot.n] ??
+        "มุมโดรน " + shot.n + " • จำลอง")
       : orbit && !local
         ? "ภาพรวม 4 โซน"
         : zoneById.get(id).name;
@@ -1177,3 +1182,10 @@ if (new URLSearchParams(location.search).get("view") === "all") {
   transition = null;
 }
 requestAnimationFrame(frame);
+const preset = new Map([["asia","A"],["landing","C"],["arches","D"]]).get(new URLSearchParams(location.search).get("view"));
+if (preset) {
+  $("angles").value = preset;
+  $("angles").dispatchEvent(new Event("change"));
+  flight = 8;
+  transition = null;
+}
