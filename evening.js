@@ -8,7 +8,7 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
   finish(root.getObjectByName("West garden").material, "meadow");
   finish(root.getObjectByName("Pavilion bank").material, "alluvium");
   for (const [name, type] of [
-    ["Crescent roof", "ribs"],
+
     ["Radial roof", "tile"],
   ])
     finish(root.getObjectByName(name).material, type);
@@ -27,7 +27,7 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
       alphaTest: 0.38,
       roughness: 1,
     }),
-    trunks.count * 5,
+    trunks.count * 17,
   );
   const cn = document.createElement("canvas");
   cn.width = cn.height = 96;
@@ -57,11 +57,11 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
     m.decompose(p, q, s);
     o.position.set(p.x, 0.192, p.z);
     o.rotation.set(-Math.PI / 2, 0, 0);
-    o.scale.set(13, 13, 1);
+    o.scale.set(s.y*1.69, s.y*1.69, 1);
     o.updateMatrix();
     shades.setMatrixAt(i, o.matrix);
     for (let j = 0; j < 5; j++) {
-      const r = 9 + rand() * 6;
+      const r = Math.min(9 + rand()*6,s.y*1.68);
       o.position.set(
         p.x + rand() * 2 - 1,
         s.y + 0.6 + rand() * 1.8,
@@ -76,6 +76,30 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
         new T.Color().setScalar(0.8 + rand() * 0.65),
       );
     }
+  }
+  // Low shrubs around existing tree groups in the presentation layer.
+  for (let i=0;i<trunks.count;i++) {
+    trunks.getMatrixAt(i,m);
+    p.setFromMatrixPosition(m);
+    for(let j=0;j<6;j++){
+      const a=rand()*6.28, r=rand()*3.9, w=1.45+rand()*2.9;
+      o.position.set(p.x+Math.cos(a)*r,.19+w*.2,p.z+Math.sin(a)*r);
+      o.scale.set(w,w*.62,1);
+      const shade=new T.Color().setScalar(.45+rand()*.53);
+      for(let k=0;k<2;k++){
+        o.rotation.set(-.58,a+k*1.57,0,"YXZ");
+        o.updateMatrix();
+        const n=5*trunks.count+12*i+j*2+k;
+        leaves.setMatrixAt(n,o.matrix);
+        leaves.setColorAt(n,shade);
+      }
+    }
+  }
+  leaves.castShadow=!mobile;
+  for(const item of root.children){
+    if(/^(Gallery|Glass fins|Copper|Roof cross|Bridge|Drum|Crescent|Radial|West wing)/.test(item.name))
+      item.castShadow=item.receiveShadow=!mobile;
+    if(/^(West garden|Forecourt)/.test(item.name))item.receiveShadow=true;
   }
   leaves.layers.enable(2);
   foliage.add(leaves, shades);
@@ -182,9 +206,9 @@ export function evening(scene, renderer, root, sun, hemi, mobile) {
       vec2 uv=clip.xy/clip.w*.5+.5+vec2(ripple*.003,wave*.014);
       vec3 image=texture2D(mirrorMap,clamp(uv,.002,.998)).rgb;
       float fresnel=pow(1.-abs(dot(n,eye)),3.);
-      vec3 base=mix(vec3(.036,.13,.115),vec3(.018,.037,.054),dusk);
+      vec3 base=mix(vec3(.047,.048,.029),vec3(.018,.037,.054),dusk);
       vec3 sky=mix(vec3(.31,.47,.57),vec3(.62,.22,.11),dusk);
-      vec3 col=mix(base,mix(sky,image,weight),.42+.44*fresnel);
+      vec3 col=mix(base,mix(sky,image,weight),mix(.082,.42,dusk)+.54*fresnel);
       col+=vec3(1.,.49,.16)*pow(max(0.,dot(r,normalize(vec3(-1.,.14,-.24)))),120.)*(.15+dusk*2.);
       col+=.006*wave;
       gl_FragColor=vec4(col,1.);

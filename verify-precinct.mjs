@@ -5,7 +5,7 @@ const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
 const find = (name) => g.nodes.filter((n) => n.name === name);
 assert.equal(find("Copper tier").length, 9);
 assert.equal(find("Bridge posts").length, 38);
-assert.equal(find("Glass fins").length, 80);
+assert.equal(find("Glass fins").length, 104);
 assert.equal(find("Drum fins").length, 96);
 const slab = find("Gallery plinth")[0].matrix;
 const bridge = find("Bridge slab")[0].matrix;

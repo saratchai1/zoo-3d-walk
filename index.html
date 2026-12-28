@@ -75,6 +75,8 @@
           <button id="cadToggle" aria-pressed="false">เทียบแบบ</button
           ><select id="angles" aria-label="มุมโดรนจำลอง">
             <option value="">มุม DJI</option>
+            <option value="R">0374 · หลังคาแดง</option>
+            <option value="S">0372 · อาคารกลม</option>
             <option value="M">ชมพระอาทิตย์ตก</option>
             <option value="J">อาคารหลังคาแดง</option>
             <option value="K">สะพานสู่ลาน</option>
@@ -306,7 +308,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js?v=dec23").catch((e) => {
+      import("./walk.js?v=match18").catch((e) => {
         console.error(e);
         fail();
       });

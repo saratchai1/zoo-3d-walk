@@ -1,4 +1,4 @@
-import { precinct } from "./precinct.js";
+import { precinct } from "./precinct.js?v=match18";
 import portal from "./mvs-f.js";
 import { cad } from "./cad-data.js";
 import * as T from "three";
@@ -343,7 +343,7 @@ export function reconstruct() {
   wall("Auditorium", hall, -2, 9.4, glass);
   wall("Auditorium band", hall, 9.4, 10, clad);
   const crown = ellipse(224, 97, 2, 2);
-  ribbon("Radial roof", hall, crown, 10, 13.09, finish(0x80665a));
+  ribbon("Radial roof", hall, crown, 10, 13.09, finish(0x856357));
   cap("Skylight", crown, 13.09, glass);
   // 0017: projecting apron, radial seams, two opposed tapered skylights.
   const apron = ellipse(224, 97, 61, 53);
@@ -360,32 +360,32 @@ export function reconstruct() {
     const a = (i * Math.PI) / 12;
     ribbon(
       "Radial seam",
-      [radial(a - 0.005, 0.05), radial(a - 0.005, 1)],
-      [radial(a + 0.005, 0.05), radial(a + 0.005, 1)],
+      [radial(a - 0.006, 0.05), radial(a - 0.006, 1)],
+      [radial(a + 0.006, 0.05), radial(a + 0.006, 1)],
       [13.18, 10.09],
       [13.18, 10.09],
-      bronze,
+      finish(0x38251e),
       false,
     );
   }
-  for (const a of [-0.45, Math.PI - 0.45]) {
-    const fan = (t, r) => radial(a + t * 0.155, r);
-    const level = (r) => 13.38 - 3.22 * r;
+  for (const a of [-0.726, 2.35]) {
+    const fan = (t, r) => radial(a + t * 0.173, r);
+    const level = (r) => 13.33 - 3.16 * r;
     for (let j = 0; j < 4; j++) {
       const l = -1 + j * 0.5,
         r = l + 0.46;
       ribbon(
         "Glazed roof lights",
-        [fan(l, 0.24), fan(l, 0.95)],
-        [fan(r, 0.24), fan(r, 0.95)],
-        [level(0.24), level(0.95)],
-        [level(0.24), level(0.95)],
+        [fan(l, 0.21), fan(l, 0.99)],
+        [fan(r, 0.21), fan(r, 0.99)],
+        [level(0.21), level(0.99)],
+        [level(0.21), level(0.99)],
         finish(0x4c7885,.24),
         false,
       );
     }
     for(let j=0;j<8;j++){
-      const r0=0.24+j*0.087,r1=r0+0.087;
+      const r0=0.21+j*0.0975,r1=r0+0.0975;
       for(let k=0;k<4;k++){
         const lo=-1+k*0.5,hi=lo+0.46;
         const p=k%2?hi:lo,q=k%2?lo:hi;
@@ -396,7 +396,7 @@ export function reconstruct() {
       }
     }
     for (let j = 0; j < 9; j++) {
-      const f = 0.24 + j * 0.087;
+      const f = 0.21 + j * 0.0975;
       ribbon(
         "Roof light frames",
         [fan(-1, f), fan(1, f)],
@@ -408,33 +408,28 @@ export function reconstruct() {
       );
     }
   }
-  const arc = curve(
-    [
-      [142, 139],
-      [126, 116],
-      [125, 81],
-      [137, 51],
-      [164, 25],
-      [202, 8],
-      [236, 4],
-      [277, 10],
-      [309, 23],
-      [328, 43],
-      [329, 65],
-      [315, 80],
-      [296, 84],
-      [274, 76],
-      [255, 60],
-      [226, 54],
-      [197, 59],
-      [176, 73],
-      [168, 95],
-      [174, 117],
-    ],
-    144,
-  );
+  // 0372 rim back-projection using the nominal roof height. Preserve the
+  // existing drum centre and leave clearance for the inner parapet.
+  const arc = curve([
+    [152,160],[142,150],[136,142],[130,128],[128,107],[128,83],
+    [137,57],[153,33],[174,14],[197,3],[226,-1.5],[258,4.3],[285,13],
+    [308,28],[325.5,48.5],[330,62],[328,74],[322,82],[316,87.6],
+    [308,90],[301,90],[291,87],[282,81.6],[272,71],[257,58],
+    [240,50],[219,48],[196,55],[180,69],[170,87],[166,105],
+    [170,119],[179,138.6]
+  ], 192);
   const tilt = arc.map(([x]) => 13.09136 + (0.37561 * (x - 141)) / 187);
-  cap("Crescent roof", arc, tilt, finish(0x82796e));
+  cap("Crescent roof", arc, tilt, finish(0x988980));
+  for(const [curvePoints,label] of [[arc.slice(0,133),"Outer parapet"],[arc.slice(132),"Inner parapet"]]){
+    const h=curvePoints.map(([x])=>13.09136+0.37561*(x-141)/187);
+    ribbon(label,curvePoints,curvePoints,h,h.map(v=>v+.56),finish(0xb69a79),false);
+  }
+  const apronSteps=curve([[136,146],[141,151],[152,157],[173,165],[198,172]],42);
+  const seam=apronSteps.map(([x,z],i)=>[x+29-18*i/42,z-20-6*i/42]);
+  ribbon("Forecourt paving",apronSteps,seam,1.29,1.29,finish(0xcbb7a1),false);
+  for(const i of [6,10,15,22,26,31,36,40])
+    ribbon("Forecourt inlay",[apronSteps[i],seam[i]],[apronSteps[i+1],seam[i+1]],1.31,1.31,finish(0x9a7559),false);
+
   wall(
     "Crescent fascia",
     arc,
@@ -463,7 +458,7 @@ export function reconstruct() {
     screenH.push(low, low, high, high);
     faces.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
   };
-  const outer = arc.slice(0, 92).map(([x, y], i) => {
+  const outer = arc.slice(0, 133).map(([x, y], i) => {
     const a = arc[Math.max(0, i - 1)],
       b = arc[i + 1],
       dx = b[0] - a[0],

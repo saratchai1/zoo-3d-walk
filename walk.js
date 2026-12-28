@@ -1,7 +1,7 @@
-import { evening } from "./evening.js";
+import { evening } from "./evening.js?v=match18";
 import { drawingOverlay } from "./cad-view.js";
 import { gardens } from "./gardens.js?dec23";
-import { reconstruct, syncProxies } from "./reconstruction.js?dec23";
+import { reconstruct, syncProxies } from "./reconstruction.js?match18";
 import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js?v=r18d";
 import { habitat, water } from "./habitat.js?r18d";
@@ -167,6 +167,9 @@ const looks = {
   A: ["buffalo", 106, 1, -4, 76, 37, 24],
   C: ["crane", 57, 3.4, 419, 8, 9, 26],
   E: ["elephant", 70, 0.3, 194, 129, 32, 29],
+  // Calibrated for 16:9 using correspondences in DJI 0374 and 0372.
+  R: ["africa",197.097603,1,-170.347485,26.974131,49.625729,91.995966],
+  S: ["africa",167.227604,9,43.301537,70.671407,40.773985,105.393444],
   M: ["africa", 201, 11, -198, -93, 15, 68],
   J: ["africa", 202, 10, -198, 65, 13, 73],
   K: ["africa", 193, 8, -181, 20, 23, 82],
@@ -441,6 +444,7 @@ function frameSite() {
   if (local) {
     if (shot) {
       center.set(shot.x, shot.y, shot.z);
+      if (["R","S"].includes(shot.n)) return shot.d * Math.max(1,1.17/camera.aspect);
       return shot.d * (mobile ? (["J","K","L","M"].includes(shot.n) ? 1.84 : 1.45) : 1);
     }
     center.set(person.x, person.y, person.z);
@@ -750,6 +754,8 @@ zoomIn.onclick = () => zoomBy(zoomStep);
 zoomOut.onclick = () => zoomBy(1 / zoomStep);
 zoomReset.onclick = $("walk").onclick;
 function updateCamera(dt) {
+  const matched = shot && ({R:51.872434,S:42.610554})[shot.n];
+  camera.fov = matched && !intro && !cinema.active ? matched : 65;
   if (cinema.active) {
     if (cinema.running) time += dt;
     cinema.update(dt);
@@ -1145,7 +1151,7 @@ function frame(now) {
         ? "ภาพประกอบจำลอง"
         : "As-Built • " + person.y.toFixed(2) + " ม.";
     $("place").textContent = shot
-      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก", J: "อาคารหลังคาแดง", K: "สะพานสู่ลาน", L: "อาคารทรงกลม", M: "แสงสุดท้ายริมบ่อ" }[shot.n] ??
+      ? ({ A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก", J: "อาคารหลังคาแดง", K: "สะพานสู่ลาน", L: "อาคารทรงกลม", M: "แสงสุดท้ายริมบ่อ", R:"หลังคาแดง · 0374", S:"อาคารกลม · 0372" }[shot.n] ??
         "มุมโดรน " + shot.n + " • จำลอง")
       : orbit && !local
         ? "ภาพรวม 4 โซน"
@@ -1180,7 +1186,7 @@ function frame(now) {
   updateCamera(dt);
   drawPins();
   art.update(time, camera);
-  const district=!!shot && ["J","K","L","M"].includes(shot.n);
+  const district=!!shot && ["J","K","L","M","R","S"].includes(shot.n);
   garden.update(
     camera,
     derived.visible && planted,
@@ -1207,7 +1213,7 @@ if (new URLSearchParams(location.search).get("view") === "all") {
   transition = null;
 }
 requestAnimationFrame(frame);
-const preset = new Map([["asia","A"],["landing","C"],["pavilion","J"],["bridge","K"],["rotunda","L"],["sunset","M"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view"));
+const preset = new Map([["asia","A"],["landing","C"],["0374","R"],["0372","S"],["pavilion","J"],["bridge","K"],["rotunda","L"],["sunset","M"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view"));
 if (preset) {
   if (new URLSearchParams(location.search).get("light") === "sunset") lighting.switchLight(true);
   $("angles").value = preset;
