@@ -1,0 +1,64 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Africa • HFE07 | Model review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e3e5dc;color:#fff;font:15px Tahoma,Arial,sans-serif}canvas{display:block;touch-action:none}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 14px;background:#132f28f2;box-shadow:0 6px 28px #0f231d30;border-radius:18px;width:max-content;max-width:96%;flex-wrap:wrap}header{top:14px}footer{bottom:14px}b{letter-spacing:2px;color:#f7d286;font:600 14px Georgia}select,button{font:inherit;border:0;padding:8px 14px;background:#325049;color:inherit;border-radius:12px;cursor:pointer}button[aria-pressed=true]{background:#f4d791;color:#122f24}small{text-align:center;display:block;width:100%;color:#d4e3d8;line-height:1.6}#msg{position:fixed;inset:40% 10% auto;background:#17332d;padding:20px;border-radius:14px;text-align:center}a{color:#fee1af}@media(max-width:640px){body{font-size:12px}button,select{padding:7px 9px}header,footer{gap:5px;padding:9px}b{font-size:12px}}
+</style>
+<header><b>AFRICA　/　HFE07</b><select aria-label="มุมมอง" id="view"><option value="orbit">มุมโดรน • R001, R002</option><option value="all">ภาพรวม 10 กลุ่ม</option><option value="top">ยอดหิน</option><option value="cave">ถ้ำและช่องลอด</option></select><button id="reset">คืนมุม</button></header>
+<footer><button data-v="old">ก่อน · v7d</button><button data-v="new">v8 · สแกน</button><button data-v="vis" aria-pressed="true">v8 + ผิวจำลอง</button><button data-v="diff">จุดที่ปรับ</button><small id="note">กำลังเตรียมโมเดล</small></footer>
+<div id="msg">กำลังโหลดโมเดลละเอียด 53 MiB…</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js';
+const $=x=>document.getElementById(x), msg=$('msg'),view=$('view');
+const fallback=()=>msg.innerHTML='เปิดโมเดลไม่ได้ในอุปกรณ์นี้ · <a href="africa-v8-preview.jpg">ดูภาพสำรอง</a>';
+try{
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.append(r.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,600);
+scene.background=new T.Color(0xe3e5dc);
+scene.add(new T.HemisphereLight(0xfff7e3,0xccb5b4,1.21));
+const sun=new T.DirectionalLight(0xfff5de,2.15);
+sun.position.set(130,75,57);sun.target.position.set(170,1,102);scene.add(sun,sun.target);
+sun.castShadow=true;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
+Object.assign(sun.shadow.camera,{left:-51,right:51,bottom:-50,top:50,near:1,far:190});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;
+const ground=new T.Mesh(new T.PlaneGeometry(450,450),new T.ShadowMaterial({opacity:.21}));
+ground.rotation.x=-Math.PI/2;ground.position.set(173,-.64,102);ground.receiveShadow=true;scene.add(ground);
+const modes={old:'v7d • รูปทรงเดิม ใช้สีเดียวกันเพื่อเทียบผิว',new:'v8 • ปรับด้วย LAS สองชุด คงส่วนประมาณเดิมใน v7d',vis:'ผิวเสริมจากแนวขอบ 8 กลุ่ม • สีอ้างอิงโดรน • ไม่ใช้ถอดปริมาณ',diff:'สีทองแสดง 16,178 จุดที่ปรับ • ระยะขยับสูงสุด 10.8 มม.'};
+const target=new T.Vector3(),delta=new T.Spherical();let mode='vis',focus='',queued=false;
+function draw(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;camera.position.setFromSpherical(delta).add(target);camera.lookAt(target);ground.visible=camera.position.y>1;r.render(scene,camera)})}
+const marks=new T.Group();scene.add(marks);
+const meshes=[];
+function apply(value){
+ mode=value;for(const m of meshes){m.visible=(!focus||focus.includes(m.userData.rock))&&(!m.userData.reviewOnly||mode==='vis');if(m.morphTargetInfluences)m.morphTargetInfluences[0]=+(mode==='old')}
+ marks.visible=mode==='diff';for(const m of marks.children)m.visible=!focus||focus.includes(m.name);
+ for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===mode);
+ $('note').textContent=modes[mode]+'　·　ลากเพื่อหมุน เลื่อนเพื่อซูม';r.shadowMap.needsUpdate=true;draw()
+}
+const presets={orbit:[[169,3.6,82],[189,65,2.6],30.6,'R001 R002 R004 R006'],all:[[174,3,104],[217,111,20],43,''],top:[[167,4,89],[167,103,88.97],39,'R001 R002 R004 R006'],cave:[[170,1.8,124],[178,6,95],48,'R005 CAVE']};
+function reset(){
+ let [t,p,f,s]=presets[view.value];target.fromArray(t);delta.setFromVector3(new T.Vector3(...p).sub(target));focus=s;
+ camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(f/2))/Math.min(camera.aspect,1.6)));camera.updateProjectionMatrix();apply(mode)
+}
+function size(){camera.aspect=innerWidth/innerHeight;r.setSize(innerWidth,innerHeight);reset()}
+window.onresize=size;size();view.onchange=reset;$('reset').onclick=reset;
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>apply(b.dataset.v);
+const c=r.domElement,pointers=new Map();let pinch=0;
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);pinch=0};
+c.onlostpointercapture=e=>pointers.delete(e.pointerId);
+function zoom(k){delta.radius=T.MathUtils.clamp(delta.radius*k,1.5,320);draw()}
+c.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
+c.onpointermove=e=>{let old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pointers.size===2){const [a,b]=pointers.values(),d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch&&d)zoom(pinch/d);pinch=d;return}
+ delta.theta-=(e.clientX-old[0])*.006;delta.phi=T.MathUtils.clamp(delta.phi-(e.clientY-old[1])*.006,.001,2.35);draw()};
+new GLTFLoader().load('./Africa_v8_detail.glb',g=>{
+ scene.add(g.scene);const pts=new T.PointsMaterial({size:.063,color:0xffbe2f});
+ g.scene.traverse(o=>{if(!o.isMesh)return;meshes.push(o);o.receiveShadow=o.castShadow=true;
+ const a=o.geometry.morphAttributes.position?.[0];if(!a)return;let q=[],v=o.geometry.attributes.position;
+ for(let i=0;i<a.count;i++)if(a.getX(i)||a.getY(i)||a.getZ(i))q.push(v.getX(i),v.getY(i),v.getZ(i));
+ const m=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(q,3)),pts);m.name=o.userData.rock;marks.add(m)});
+ if(meshes.length!==18||marks.children.reduce((s,o)=>s+o.geometry.attributes.position.count,0)!==16178){fallback();return}
+ reset();msg.hidden=true;document.body.dataset.ready='true';
+},e=>{if(e.loaded)msg.textContent='กำลังโหลด '+Math.round(e.loaded/1048576)+' / 53 MiB'},fallback);
+}catch(e){fallback();console.error(e)}
+</script></html>
