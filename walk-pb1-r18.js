@@ -1,4 +1,4 @@
-import { prepareR18 } from "./pb1-site.js";
+import { prepareR18 } from "./pb1-site.js?v=steps3";
 import { GLTFLoader as PB1Loader } from "./vendor/jsm/loaders/GLTFLoader.js";
 import { touchesRock } from "./rock-clearance.js";
 import { closeRocks, linePortals } from "./rock-closures.js?v=24";
@@ -193,6 +193,7 @@ let shot = null,
 // Reframed on observed subjects. Angles use DJI gimbal tags, not a camera solve.
 // Keep raw photo and telemetry files off the public site.
 const looks = {
+  26: ["africa",130,2,-80,-153.06,16,88],
   A: ["buffalo", 106, 1, -4, 76, 37, 24],
   C: ["crane", 57, 3.4, 419, 8, 9, 26],
   E: ["elephant", 70, 0.3, 194, 129, 32, 29],
@@ -230,6 +231,7 @@ $("angles").onchange = (e) => {
   visit(zone);
   shot = { n, x, y, z, d };
   light(x,z);
+  if(n==="26")startFeet();
   if (n === "M") lighting.switchLight(true);
   fold(false);
   $("angles").value = n;
@@ -1221,6 +1223,74 @@ function navigate(dt) {
 let last = performance.now(),
   lastStream = -1000,
   height = person.y + 1.65;
+
+// Eye-level inspection only. This alignment is not part of the surveyed walk graph.
+const trace = [[79, 177], [84, 174], [88, 171], [95.8, 167.45], [98.5, 168.18], [105.1, 171.48], [106.37, 172.65], [109.4, 179.0], [112.55, 186.05], [116, 187], [119, 185], [123, 174], [129, 161], [136, 149], [144, 139], [148, 129], [148, 121], [144, 108], [140, 99], [137.7, 93], [135, 89], [129, 85], [126, 83.6], [123.5, 83.65]];
+const offsets=[0];
+for(let i=1;i<trace.length;i++)offsets.push(offsets[i-1]+Math.hypot(trace[i][0]-trace[i-1][0],trace[i][1]-trace[i-1][1]));
+const metres=offsets.at(-1);
+const atDistance=d=>{
+  let i=1;
+  while(i<offsets.length-1 && offsets[i]<d)i++;
+  const u=(d-offsets[i-1])/(offsets[i]-offsets[i-1]);
+  return trace[i].map((v,k)=>T.MathUtils.lerp(trace[i-1][k],v,u));
+};
+function slope(x,n){
+  return T.MathUtils.clamp(Math.min((x-108)/19,(184-x)/20,(n-79)/11,(214-x*.5-n)/44),0,1);
+}
+function adjustPlanting(){
+  const tmp=new T.Matrix4();
+  const trunks=derived.getObjectByName("West trunks");
+  // Only adjust the decorative vegetation and contact shadows in this page.
+  const crownBatch=scene.children.find(g=>g.children.some(o=>o.isInstancedMesh && o.count===25*trunks.count));
+  if(!crownBatch)return;
+  const corridor=Array.from({length:Math.ceil(metres*2)},(_,i)=>atDistance(i/2));
+  for(const m of [trunks,...crownBatch.children]){
+    if(!m.isInstancedMesh)continue;
+    for(let i=0;i<m.count;i++){
+      m.getMatrixAt(i,tmp);
+      const e=tmp.elements,x=e[12],n=-e[14];
+      e[13]-=1.986*slope(x,n);
+      if(m.count===trunks.count*25 && i>=5*trunks.count && corridor.some(([a,b])=>
+        (a-x)**2+(b-n)**2 < (a>114 && b>140 ? 51.84 : b<140 ? 23 : 8.41)))
+        tmp.makeScale(0,0,0);
+      m.setMatrixAt(i,tmp);
+    }
+    m.instanceMatrix.needsUpdate=true;m.boundingSphere=null;
+  }
+}
+adjustPlanting();
+const panel=$("footTour"),scrub=$("footDistance"),play=$("footPlay");
+scrub.max=metres;
+let cursor=0,playing=false;
+function startFeet(){
+  cursor=0;playing=true;transition=null;
+}
+function footCamera(dt){
+  const active=shot?.n==="26" && derived.visible && !cinema.active && !intro;
+  panel.hidden=!active;
+  if(!active)return;
+  if(playing && pb1Status.dataset.ready)cursor=Math.min(metres,cursor+dt*1.55);
+  if(cursor>=metres)playing=false;
+  const [x,n]=atDistance(cursor);
+  const [a,b]=atDistance(cursor+2.4),[p,q]=atDistance(cursor-1.6);
+  const y=.196-2.002*slope(x,n)+1.62;
+  camera.position.set(x,y,-n);
+  camera.lookAt(x+a-p,y-.58+.99*T.MathUtils.smoothstep(cursor,metres-6,metres),-n-b+q);
+  camera.fov=70;camera.zoom=1;camera.updateProjectionMatrix();
+  scrub.value=cursor;
+  play.textContent=playing?"หยุด":cursor>=metres?"เริ่มใหม่":"เดินต่อ";
+  $("footRead").textContent=Math.round(cursor)+" / "+Math.round(metres)+" ม.";
+  $("hint").textContent="แนวตรวจจำลอง • สายตา 1.62 ม.";
+  if(Math.hypot(sun.target.position.x-x,sun.target.position.z+n)>16)light(x,-n);
+}
+play.onclick=()=>{if(cursor>=metres)cursor=0;playing=!playing};
+scrub.oninput=()=>{cursor=+scrub.value;playing=false};
+$("footExit").onclick=()=>{$("angles").value="18";$("angles").dispatchEvent(new Event("change"))};
+panel.onpointerdown=e=>e.stopPropagation();
+panel.onwheel=e=>e.stopPropagation();
+
+
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.12, (now - last) / 1000);
@@ -1246,7 +1316,7 @@ function frame(now) {
         ? "ภาพประกอบจำลอง"
         : "As-Built • " + person.y.toFixed(2) + " ม.";
     $("place").textContent = shot
-      ? ({ 18:"PB1 · จากลาน",19:"PB1 · ภาพบน",21:"PB1 · ช่องขายตั๋ว",22:"PB1 · ปีกตรงข้าม",23:"PB1 · เคาน์เตอร์",24:"PB1 · ลาน R18",25:"PB1 · เทียบผัง", A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", N: "แอฟริกา · ยอดหิน", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก", J: "PA · มุมเต็มยอด", K: "สะพานสู่ลาน", L: "อาคารทรงกลม", M: "แสงสุดท้ายริมบ่อ", R:"หลังคาแดง · 0374", S:"อาคารกลม · 0372" }[shot.n] ??
+      ? ({ 18:"PB1 · จากลาน",19:"PB1 · ภาพบน",21:"PB1 · ช่องขายตั๋ว",22:"PB1 · ปีกตรงข้าม",23:"PB1 · เคาน์เตอร์",24:"PB1 · ลาน R18",25:"PB1 · เทียบผัง",26:"PB1 · เดินไปเคาน์เตอร์", A: "ทางเดินริมบ่อ", B: "สะพานโค้ง", C: "ชานริมน้ำ", D: "ซุ้มหินคู่", E: "แนวขอบบ่อ", F: "หลังคารัศมี", N: "แอฟริกา · ยอดหิน", G: "ซุ้มหินริมน้ำ", H: "ศาลามุงจาก", J: "PA · มุมเต็มยอด", K: "สะพานสู่ลาน", L: "อาคารทรงกลม", M: "แสงสุดท้ายริมบ่อ", R:"หลังคาแดง · 0374", S:"อาคารกลม · 0372" }[shot.n] ??
         "มุมโดรน " + shot.n + " • จำลอง")
       : orbit && !local
         ? "ภาพรวม 4 โซน"
@@ -1281,7 +1351,7 @@ function frame(now) {
   updateCamera(dt);
   drawPins();
   art.update(time, camera);
-  const district=!!shot && ["J","K","L","M","R","S","18","19","21","22","23","24","25"].includes(shot.n);
+  const district=!!shot && ["J","K","L","M","R","S","18","19","21","22","23","24","25","26"].includes(shot.n);
   garden.update(
     camera,
     derived.visible && planted,
@@ -1296,6 +1366,7 @@ function frame(now) {
     !cinema.active &&
     !auto;
   $("cadKey").hidden = !tracing;
+  footCamera(dt);
   camera.updateMatrixWorld();
   lighting.update(camera,time,derived.visible && !intro && !cinema.active,planted,district);
   drawSurvey(camera, tracing);
@@ -1308,7 +1379,7 @@ if (new URLSearchParams(location.search).get("view") === "all") {
   transition = null;
 }
 requestAnimationFrame(frame);
-const preset = new Map([["ticket","18"],["pb1top","19"],["desks","21"],["wing","22"],["counter","23"],["court","24"],["compare","25"],["rocks","N"],["asia","A"],["landing","C"],["0374","R"],["0372","S"],["pavilion","J"],["bridge","K"],["rotunda","L"],["sunset","M"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view") || "ticket");
+const preset = new Map([["walk-pb1","26"],["ticket","18"],["pb1top","19"],["desks","21"],["wing","22"],["counter","23"],["court","24"],["compare","25"],["rocks","N"],["asia","A"],["landing","C"],["0374","R"],["0372","S"],["pavilion","J"],["bridge","K"],["rotunda","L"],["sunset","M"],["lagoon","G"],["shelter","H"],["arches","D"],["shore","E"],["radial","F"]]).get(new URLSearchParams(location.search).get("view") || "ticket");
 if (preset) {
   if (new URLSearchParams(location.search).get("light") === "sunset") lighting.switchLight(true);
   $("angles").value = preset;
