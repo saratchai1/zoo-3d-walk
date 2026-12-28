@@ -1,3 +1,4 @@
+import { touchesRock } from "./rock-clearance.js";
 import * as T from "three";
 import { asia, africa, overhead } from "./planting.js?r18d";
 import { crown, skyDome } from "./landscape.js?r18d";
@@ -12,6 +13,7 @@ export function gardens(derived) {
   let seed = 914,
     distant = false;
   const limits = [];
+  let omitTree = false;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const m = new T.Object3D(),
     up = new T.Vector3(0, 1, 0);
@@ -23,7 +25,7 @@ export function gardens(derived) {
         m.rotation.set(rx, ry, 0, "YXZ");
         m.scale.set(w, h, d);
         m.updateMatrix();
-        entries.push([m.matrix.clone(), new T.Color(color), distant]);
+        if (!omitTree) entries.push([m.matrix.clone(), new T.Color(color), distant]);
       },
       pole(a, b, r, color) {
         const v = b.clone().sub(a);
@@ -31,7 +33,7 @@ export function gardens(derived) {
         m.scale.set(r, v.length(), r);
         m.quaternion.setFromUnitVectors(up, v.normalize());
         m.updateMatrix();
-        entries.push([m.matrix.clone(), new T.Color(color), distant]);
+        if (!omitTree) entries.push([m.matrix.clone(), new T.Color(color), distant]);
       },
       build() {
         entries.sort((a, b) => Number(a[2]) - Number(b[2]));
@@ -181,6 +183,8 @@ export function gardens(derived) {
           ? 2.5
           : 1.9 + rand() * 1.7
         : 0.65 + rand() * 0.85;
+      // Consume the original random sequence even when an entire tree is omitted.
+      omitTree = touchesRock(x,y,z,1.62*radius+.38,height-radius,big ? 1.26 : .5);
       shadows.add(
         x,
         y + 0.09,
@@ -278,6 +282,7 @@ export function gardens(derived) {
         }
     }
   }
+  omitTree = false;
   distant = false;
   // Rock and grass pockets on the traced crest, leaving landing and crossing clear.
   const shore =

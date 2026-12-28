@@ -1,3 +1,4 @@
+import { touchesRock } from "./rock-clearance.js";
 import * as T from "three";
 
 // All terrain in this file is illustrative and stays below the survey grid.
@@ -281,7 +282,8 @@ export function landscape(group, clock) {
       Math.hypot((x - 177) / 52, (z - 80) / 66),
     );
     if (y < -3.8 || margin < 0.925 || margin > 1.45) continue;
-    trees.push({ x, y, z, h: 3 + rand() * 8 });
+    const h = 3 + rand() * 8;
+    if (!touchesRock(x,y,z,h*.45,h*.34)) trees.push({ x, y, z, h });
   }
   const resolution = matchMedia("(max-width:1000px)").matches ? 3 : 5;
   const bough = new T.PlaneGeometry(1, 1, resolution, resolution);
@@ -376,6 +378,7 @@ export function landscape(group, clock) {
           0.41,
           0.46 + rand() * 0.31,
         );
+        if (spots.includes("africa") && touchesRock(p.x,p.y,p.z,size*.58,0)) continue;
         for (let j = 0; j < 3; j++) {
           tmp.position.copy(p);
           tmp.position.y += size * 0.14;

@@ -1,14 +1,15 @@
-import { closeRocks } from "./rock-closures.js?v=22";
+import { touchesRock } from "./rock-clearance.js";
+import { closeRocks, linePortals } from "./rock-closures.js?v=23";
 import { evening } from "./evening.js?v=pb21";
 import { drawingOverlay } from "./cad-view.js";
-import { gardens } from "./gardens.js?rock22";
+import { gardens } from "./gardens.js?rock23";
 import { reconstruct, syncProxies } from "./reconstruction.js?pb21";
 import { setupRenders } from "./renders.js";
 import { makeCinema } from "./cinema.js?v=r18d";
-import { habitat, water } from "./habitat.js?r18d";
-import { finish } from "./landscape.js?rock22";
+import { habitat, water } from "./habitat.js?r23";
+import { finish } from "./landscape.js?rock23";
 import * as T from "three";
-import { makeZone, dispose } from "./models.js?r18d";
+import { makeZone, dispose } from "./models.js?r23";
 import { zones } from "./zones.js";
 import { createNavigation } from "./navigation.js?v=tls3";
 
@@ -154,6 +155,7 @@ let yaw = -Math.PI * 0.75,
   pitch = -0.08;
 const states = new Map();
 const derived = reconstruct();
+linePortals(derived, finish);
 finish(derived.getObjectByName("Africa • landward bank").material,"alluvium");
 scene.add(derived);
 const lighting=evening(scene,renderer,derived,sun,hemi,mobile);
@@ -214,6 +216,22 @@ $("plants").onclick = () => {
   $("plants").setAttribute("aria-pressed", planted);
   $("plants").textContent = planted ? "ภูมิทัศน์จำลอง ✓" : "เพิ่มภูมิทัศน์จำลอง";
 };
+function separateTrees(group, enabled) {
+  // syncProxies restores original instance matrices before every change of mode.
+  if (!enabled || group.name !== "africa") return;
+  const hidden = new T.Matrix4().makeScale(0,0,0);
+  group.traverse(m => {
+    if (!m.userData.treeProfiles) return;
+    const blocked = m.userData.blockedTrees ??= m.userData.treeOrigins.map(([x,z],i) => {
+      const [y,r,base] = m.userData.treeProfiles[i];
+      // Ignore low scan fragments at the planting bed, while preserving the crown test.
+      return touchesRock(x,y+.52,z,r,base-.52,.18);
+    });
+    blocked.forEach((hit,i) => { if (hit) m.setMatrixAt(i,hidden); });
+    m.instanceMatrix.needsUpdate = true;
+  });
+}
+
 function layer(mode) {
   derived.visible = mode === "derived";
   $("plants").hidden = !derived.visible;
@@ -221,7 +239,10 @@ function layer(mode) {
   for (const state of states.values())
     if (state.group) syncProxies(state.group, derived.visible);
   const africa = states.get("africa")?.group;
-  if (africa) closeRocks(africa, mode !== "survey");
+  if (africa) {
+    separateTrees(africa, mode !== "survey");
+    closeRocks(africa, mode !== "survey");
+  }
   decorate(mode === "art");
   $("decor").textContent = derived.visible
     ? "3D โดรน"
@@ -331,6 +352,7 @@ function stream(now) {
         garden.bind(group);
         if (zone.id === "africa") closeRocks(group, derived.visible || art.group.visible);
         syncProxies(group, derived.visible);
+        separateTrees(group, derived.visible || art.group.visible);
         scene.add(group);
         renderer.shadowMap.needsUpdate = true;
         if (!illustrated.has(zone.id)) {
@@ -1225,4 +1247,18 @@ if (preset) {
   $("angles").dispatchEvent(new Event("change"));
   flight = 8;
   transition = null;
+}
+
+if (new URLSearchParams(location.search).get("view") === "rockwalk") {
+  const cell = data.zones.africa.rows.find(([x,z]) => x === 145 && z === 106);
+  if (cell) {
+    visit("africa");
+    $("walk").click();
+    Object.assign(person, {x:cell[0], y:cell[2]/100, z:cell[1]});
+    height = person.y + 1.65;
+    yaw = 0;
+    pitch = Math.atan2(2.5-height,7);
+    flight = 0;
+    transition = null;
+  }
 }
