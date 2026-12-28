@@ -1,7 +1,7 @@
 import { animal } from "./wildlife.js";
 import * as T from "three";
 const clock = { value: 0 };
-import { landscape, finish } from "./landscape.js";
+import { landscape, finish } from "./landscape.js?garden1";
 export function water(mat) {
   finish(mat, "water", clock);
 }

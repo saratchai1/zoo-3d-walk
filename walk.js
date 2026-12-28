@@ -1,8 +1,9 @@
+import { gardens } from "./gardens.js";
 import { reconstruct, syncProxies } from "./reconstruction.js";
 import { setupRenders } from "./renders.js";
-import { makeCinema } from "./cinema.js?v=mesh2";
-import { habitat, water } from "./habitat.js";
-import { finish } from "./landscape.js";
+import { makeCinema } from "./cinema.js?v=garden1";
+import { habitat, water } from "./habitat.js?garden1";
+import { finish } from "./landscape.js?garden1";
 import * as T from "three";
 import { makeZone, dispose } from "./models.js";
 import { zones } from "./zones.js";
@@ -149,8 +150,17 @@ let yaw = -Math.PI * 0.75,
 const states = new Map();
 const derived = reconstruct();
 scene.add(derived);
+const garden = gardens(derived);
+scene.add(garden.root);
+let planted = true;
+$("plants").onclick = () => {
+  planted = !planted;
+  $("plants").setAttribute("aria-pressed", planted);
+  $("plants").textContent = planted ? "ภูมิทัศน์จำลอง ✓" : "เพิ่มภูมิทัศน์จำลอง";
+};
 function layer(mode) {
   derived.visible = mode === "derived";
+  $("plants").hidden = !derived.visible;
   for (const state of states.values())
     if (state.group) syncProxies(state.group, derived.visible);
   decorate(mode === "art");
@@ -253,6 +263,7 @@ function stream(now) {
           m.userData.pretty = mat;
           if (art.group.visible) m.material = mat;
         });
+        garden.bind(group);
         syncProxies(group, derived.visible);
         scene.add(group);
         renderer.shadowMap.needsUpdate = true;
@@ -1099,6 +1110,11 @@ function frame(now) {
   updateCamera(dt);
   drawPins();
   art.update(time, camera);
+  garden.update(
+    camera,
+    derived.visible && planted,
+    !intro && !local && orbit && !cinema.active,
+  );
   renderer.render(scene, camera);
   if (cinema.active) cinema.afterRender(renderer.domElement);
 }

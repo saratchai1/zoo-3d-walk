@@ -11,7 +11,7 @@
     { "imports": { "three": "./vendor/three.module.js" } }
   </script>
   <link rel="stylesheet" href="cinema.css" />
-  <link rel="stylesheet" href="renders.css?v=mesh2" />
+  <link rel="stylesheet" href="renders.css?v=garden1" />
   <body>
     <main id="explorer" class="intro">
       <div id="stage">
@@ -64,7 +64,8 @@
         ><button id="pause" aria-label="หยุดภาพเคลื่อนไหว">Ⅱ</button>
       </section>
       <section id="info" class="glass">
-        <small id="position"></small>
+        <small id="position"></small
+        ><button id="plants" aria-pressed="true">ภูมิทัศน์จำลอง ✓</button>
         <h2 id="place"></h2>
         <a id="fact" target="_blank" rel="noopener"></a
         ><button id="zoneRender">ภาพเรนเดอร์ ↗</button>
@@ -275,7 +276,7 @@
         document.querySelector("#fallback").hidden = false;
       }
       const timeoutId = setTimeout(fail, 45000);
-      import("./walk.js?v=mesh2").catch((e) => {
+      import("./walk.js?v=garden1").catch((e) => {
         console.error(e);
         fail();
       });

@@ -190,7 +190,9 @@ export function makeCinema({
     root.classList.toggle("rendered", opacity > 0.5);
     $("kind").textContent =
       $("decor").dataset.layer === "derived"
-        ? "3D จากโดรน • โดยประมาณ"
+        ? $("plants").getAttribute("aria-pressed") === "true"
+          ? "3D โดรน • ภูมิทัศน์จำลอง"
+          : "3D จากโดรน • โดยประมาณ"
         : !art.group.visible
           ? index % 2
             ? "เดินชม • โมเดลสำรวจ"

@@ -335,3 +335,15 @@ main:not(.show) #cinemaPlate,
     padding: 8px 5px;
   }
 }
+
+#plants {
+  display: block;
+  font-size: 12px;
+  padding: 4px 10px;
+  margin: 5px 0;
+  color: #d4ecbf;
+  border: 1px solid #bfdfbb59;
+}
+#plants[aria-pressed="true"] {
+  background: #46775e82;
+}

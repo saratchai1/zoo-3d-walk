@@ -68,7 +68,7 @@ export function finish(mat, kind = "stone", clock) {
   };
   return mat;
 }
-function skyDome() {
+export function skyDome() {
   return new T.Mesh(
     new T.SphereGeometry(1500, 42, 24),
     new T.ShaderMaterial({
@@ -94,7 +94,7 @@ function skyDome() {
   );
 }
 // Shaded leaf clusters rendered into an alpha atlas once, then instanced in 3D.
-function crown(rand) {
+export function crown(rand) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 384;
   const c = canvas.getContext("2d");
