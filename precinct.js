@@ -1,5 +1,43 @@
 // 23 Dec drone views 0060–64, 0071–74, 0077. Approximate elevations.
 // P uses the same fit as the site, extended west to the original orthophoto.
+// Drawing reference only. Median TLS minus nearby Africa FL labels (19 pairs).
+// There is no common surveyed benchmark at either facade.
+export const paPbLevel = metres => metres + .12;
+
+// PB2-S2-04, S-GRID arcs from 22A1..22A3, 2266..226A, 22A4..22AB,
+// 2270..227B. Local drawing centre (504.617,2051.009) mm held at
+// existing drum centre (224,97). End trim from 0372, no scale fit.
+export const pb2Grid = [
+  [157.28297, 160.78361], [151.97885, 156.24045], [147.03334, 151.30887], [142.43733, 145.96084],
+  [138.2452, 140.15181], [134.57345, 134.0002], [131.44987, 127.55258], [128.92658, 120.92314],
+  [127.04627, 114.20631], [125.77862, 107.34723], [125.13395, 100.40175], [125.10825, 93.42188],
+  [125.64305, 86.45511], [126.72652, 79.55243], [128.35185, 72.75706], [130.56327, 66.03241],
+  [133.45642, 59.40286], [136.95038, 53.06973], [141.01516, 47.08738], [145.62438, 41.58347],
+  [150.64928, 36.57264], [156.00507, 31.91761], [161.66662, 27.6402], [167.87856, 23.63716],
+  [174.77328, 19.81398], [181.86715, 16.37487], [189.13882, 13.33018], [196.59227, 10.6719],
+  [204.24758, 8.48177], [212.03812, 6.83701], [219.92515, 5.7458], [227.97644, 5.20132],
+  [236.22528, 5.13911], [244.46398, 5.5531], [252.6651, 6.4419], [261.06556, 7.8383],
+  [269.82568, 9.71959], [278.48986, 12.00279], [287.03971, 14.68304], [293.77147, 17.11931],
+  [297.57246, 18.80211], [301.24687, 20.74617], [304.77677, 22.94202], [308.15323, 25.4269],
+  [311.39548, 28.18013], [314.49344, 31.09495], [317.43909, 34.16381], [320.21178, 37.36571],
+  [322.62695, 40.80598], [324.5997, 44.518], [326.09994, 48.44512], [327.11714, 52.66203],
+  [327.46771, 57.20886], [327.04297, 61.74936], [325.85522, 66.1521], [323.22775, 71.46809],
+  [317.81572, 77.63293], [310.81012, 81.89812], [302.85095, 83.87398], [295.49265, 83.56111],
+  [289.72131, 82.04127], [284.32, 79.50173], [279.46697, 76.02628], [276.30726, 72.771],
+  [274.97944, 71.05925], [273.57306, 69.41151], [272.0912, 67.83139], [269.99564, 65.82135],
+  [266.8425, 63.14999], [263.50837, 60.70858], [260.00995, 58.50935], [256.27245, 56.51411],
+  [252.25543, 54.69185], [248.13084, 53.12859], [243.91534, 51.83065], [239.69246, 50.8119],
+  [235.52892, 50.04993], [231.3298, 49.51819], [227.10782, 49.21827], [222.87574, 49.14893],
+  [218.64616, 49.3089], [214.43177, 49.70134], [210.24531, 50.32506], [206.03413, 51.19206],
+  [201.77558, 52.34063], [197.59855, 53.75755], [193.5199, 55.43711], [189.65014, 57.32664],
+  [186.07276, 59.39472], [182.65058, 61.7109], [179.40078, 64.26359], [176.28506, 67.10149],
+  [173.34164, 70.30546], [170.71174, 73.77172], [168.41858, 77.46968], [166.50258, 81.34424],
+  [165.03071, 85.35728], [164.00232, 89.50634], [163.42954, 93.74252], [163.32748, 98.01577],
+  [163.70293, 102.27401], [164.53754, 106.46642], [165.82147, 110.54357], [167.55216, 114.48333],
+  [169.685, 118.27617], [172.16419, 121.85195], [174.96784, 125.17911], [178.0065, 128.17752],
+  [181.15963, 130.84889], [184.49377, 133.2903], [185.78734, 134.14401],
+];
+
 export function precinct(T, root, world, arc, tilt) {
   const V = T.Vector3,
     pi = Math.PI,
@@ -176,20 +214,29 @@ export function precinct(T, root, world, arc, tilt) {
     );
   poly("Court planter", circle(616, 293, 19, 0.29), [], mat(0x56613b));
   // Structure is visual only, not an added navigation path.
-  box("Gallery plinth", 0xbdb9ad, 0, 0.3, 0, 41.3, 1.35, 41.3);
-  box("Gallery floor", white, 0, 1.05, 0, 41.6, 0.18, 41.6);
-  // Clear perimeter glazing above the colonnade and a recessed central hall.
-  box("Gallery ceiling",0x2a1b18,0,12.52,0,29,.21,29);
+  // PA sections S11-14/15. Keep the surveyed site frame fixed.
+  const floor = paPbLevel(2), glassTop = paPbLevel(14.5);
+  const lift = floor-1.14;
+  box("Gallery plinth",0xbdb9ad,0,(floor-.18)/2,0,41.3,floor-.18,41.3);
+  box("Gallery floor",white,0,floor-.09,0,41.6,.18,41.6);
+  box("PA upper floor",white,0,paPbLevel(7)-.12,0,27.8,.24,27.8);
+  box("Gallery ceiling",0x2a1b18,0,paPbLevel(11.9)-.105,0,29,.21,29);
+  // Section B grid coordinates about axis F. Glass projects past the grid.
+  const gridB=[-20.05,-13.5,-11.5,-9,-4.5,0,4.5,9,11.5,13.5,20.05];
+  for(const x of gridB)for(const sign of [-1,1]){
+    if(sign>0 && x===0)continue; // entrance
+    box("PA perimeter steel",0xc5c9bf,x,(floor+glassTop)/2,sign*20.05,.17,glassTop-floor,.17);
+  }
   // Only the peripheral canopy is glazed. Keep sightlines into the tiers.
   for(const sign of [-1,1]){
-    box("Roof glazing",glass,0,13.16,sign*17.55,40.8,.08,5.7);
-    box("Roof glazing",glass,sign*17.55,13.16,0,5.7,.08,29.4);
+    box("Roof glazing",glass,0,glassTop-.04,sign*17.55,40.8,.08,5.7);
+    box("Roof glazing",glass,sign*17.55,glassTop-.04,0,5.7,.08,29.4);
   }
   for(const sign of [-1,1]){
-    bar("Glass hip",dark,pos(15*sign,13.51,15),pos(20.4*sign,13.51,20.4),.06);
-    bar("Glass hip",dark,pos(15*sign,13.51,-15),pos(20.4*sign,13.51,-20.4),.06);
+    bar("Glass hip",dark,pos(15*sign,glassTop+.055,15),pos(20.4*sign,glassTop+.055,20.4),.06);
+    bar("Glass hip",dark,pos(15*sign,glassTop+.055,-15),pos(20.4*sign,glassTop+.055,-20.4),.06);
   }
-  box("Inner hall", windowMat, 0, 6.85, 0, 27.8, 11.68, 27.8);
+  box("Inner hall", windowMat, 0, (floor+paPbLevel(11.9))/2, 0, 27.8, 9.9, 27.8);
   const side = (i, x, y, z) =>
     pos(
       x * Math.cos(i) - z * Math.sin(i),
@@ -201,14 +248,14 @@ export function precinct(T, root, world, arc, tilt) {
   for (let k = 0; k < 4; k++) {
     const i = (k * pi) / 2;
     for (let j = -4; j <= 4; j++) {
-      row("Gallery columns", white, i, j * 3.94, 7, 15.8, 0.55, 12, 0.55);
+      row("Gallery columns", white, i, j * 3.94, floor+6.25, 15.8, 0.55, 12.5, 0.55);
       if (j % 2 === 0)
         row(
           "Interior light",
           glow,
           i,
           j * 3.94 + 0.33,
-          7,
+          floor+6,
           15.9,
           0.095,
           10,
@@ -218,16 +265,16 @@ export function precinct(T, root, world, arc, tilt) {
     for (let j = -13; j < 13; j++) {
       const x = (j + 0.5) * (20.4/13);
       if (k !== 0 || Math.abs(x) > 2.1)
-        row("Curtain glass", glass, i, x, 7.05, 20.38, 1.55, 11.84, 0.034);
-      row("Glass fins", dark, i, j * (20.4/13), 7.05, 20.42, 0.076, 11.92, 0.13);
-      row("Roof grid", dark, i, j * (20.4/13), 13.36, 17.8, 0.12, 0.11, 5.24);
+        row("Curtain glass", glass, i, x, floor+6.25, 20.38, 1.55, 12.5, 0.034);
+      row("Glass fins", dark, i, j * (20.4/13), floor+6.25, 20.42, 0.076, 12.5, 0.13);
+      row("Roof grid", dark, i, j * (20.4/13), glassTop+.05, 17.8, 0.12, 0.11, 5.24);
       for (let l = 0; l < 3; l++)
         row(
           "Glass clips",
           0x292f30,
           i,
           j * (20.4/13),
-          3.1 + l * 3.93,
+          floor+2 + l * 4.17,
           20.52,
           0.114,
           0.49,
@@ -235,10 +282,10 @@ export function precinct(T, root, world, arc, tilt) {
         );
     }
     for (const s of [15.5,16.9,18.3,19.7])
-      row("Ceiling frames", 0x9da9a0, i, 0, 13.37, s, 2 * s, 0.045, 0.067);
-    for (const y of [1.18, 4.16, 7.14, 10.12, 13.1])
+      row("Ceiling frames", 0x9da9a0, i, 0, glassTop+.05, s, 2 * s, 0.045, 0.067);
+    for (const y of [floor, floor+2.5, paPbLevel(7),floor+7.5,paPbLevel(11.9),glassTop])
       row("Transoms", dark, i, 0, y, 20.44, 40.88, 0.08, 0.095);
-    row("Canopy rim", 0xb1b4ab, i, 0, 13.47, 20.43, 41, 0.13, 0.16);
+    row("Canopy rim", 0xb1b4ab, i, 0, glassTop, 20.43, 41, 0.13, 0.16);
     for (let j = -3; j <= 3; j++) {
       if (k === 0 && j === 0) continue;
       for (let h = 0; h < 6; h++)
@@ -246,8 +293,8 @@ export function precinct(T, root, world, arc, tilt) {
           bar(
             "Screen lattice",
             brass,
-            side(i, j * 3.94 - 1.54 * s, 2.1 + h * 1.45, 14.04),
-            side(i, j * 3.94 + 1.54 * s, 4.94 + h * 1.45, 14.04),
+            side(i, j * 3.94 - 1.54 * s, 3.1 + h * 1.45, 14.04),
+            side(i, j * 3.94 + 1.54 * s, 5.94 + h * 1.45, 14.04),
             0.047,
           );
     }
@@ -262,26 +309,35 @@ export function precinct(T, root, world, arc, tilt) {
     ].map(([x, z]) => pos(x, h, z));
   const copper = mat(roof, { metalness: 0.19, roughness: 0.54 });
   const ridges = mat(0x8e3f30);
-  for (let j = 0; j < 9; j++) {
-    const r = [15.4,12.25,10.45,8.55,7.15,5.95,4.67,3.55,2.35][j],
-      h = [14.18,15.28,16.35,17.42,18.48,19.59,20.73,22.04,23.37][j];
+  // Beam half spans in section B plus illustrative metal cladding.
+  const beamR = [13.5,12.4,9.9,8,6.4,5.1,4,2.7,1.4];
+  const topB = [16.025,17.4,18.7,20,21.275,22.575,23.875,25.175,26.475];
+  for(let j=0;j<topB.length;j++){
+    const h=paPbLevel(topB[j])+.09;
+    const r=beamR[j]+(j===0?1.9:.4);
+    const below=j?paPbLevel(topB[j-1]):glassTop;
     stitch(
       "Copper tier",
       sq(r, h),
-      sq(r - (j === 0 ? 2.54 : .9), h + .11),
+      sq(r - (j === 0 ? 2.55 : .79), h + .11),
       copper,
     );
-    stitch("Folded eave", sq(r, h), sq(r, h - 0.59), ridges);
+    stitch("Folded eave", sq(r, h), sq(r, h - 0.43), ridges);
     for (let k = 0; k < 4; k++) {
       const i = (k * pi) / 2;
-      if(j>0)for(const t of [-.78,0,.78])
-        row("Roof cross rails",0xa85240,i,t*r,h-.75,r+.8,.39,.44,j===1?2.5:1.75);
+      // The intersecting section A is 25 mm higher at this level.
+      const steelTop=paPbLevel(j===4 && k%2===1 ? 21.3 : topB[j]);
+      row("PA beam",0x883c2a,i,0,steelTop-.14,beamR[j],2*beamR[j],.28,.26);
+      if(j>0) for(const t of [-.78,0,.78]){
+        const reach=beamR[j-1]-beamR[j];
+        row("Roof cross rails",0xa85240,i,t*beamR[j],below+.13,beamR[j]+reach/2,.28,.26,reach+.18);
+      }
       row(
         "Eave lights",
         glow,
         i,
         0,
-        h - 0.51,
+        h - 0.44,
         r - 0.07,
         r * 1.96,
         0.145,
@@ -293,71 +349,49 @@ export function precinct(T, root, world, arc, tilt) {
           0x703e2e,
           i,
           t * r * 0.78,
-          h - 0.83,
-          r - 0.8,
+          (below+h-.1)/2,
+          beamR[j],
           0.19,
-          1.76,
+          h-below-.1,
           0.19,
         );
     }
   }
-  for (let j = 0; j < 4; j++)
-    box(
-      "Spire collar",
-      roof,
-      0,
-      24.78 + j * 0.59,
-      0,
-      4.25 - j * 0.65,
-      0.63,
-      4.25 - j * 0.65,
-    );
-  add(
-    "Finial",
-    new T.CylinderGeometry(0.06, 1.16, 1, 4),
-    0xab5a37,
-    pos(0, 28.55, 0),
-    1,
-    3.45,
-    1,
-    rot + pi / 4,
-  );
-  for (let j = 0; j < 4; j++)
-    add(
-      "Finial rings",
-      pole,
-      brass,
-      pos(0, 29 + j * 0.42, 0),
-      0.63 - j * 0.13,
-      0.14,
-      0.63 - j * 0.13,
-    );
-  add("Finial tip", pole, brass, pos(0, 30.82, 0), 0.07, 1.62, 0.07);
-  box("Bridge landing", white, 0, 0.83, 22.45, 10, 0.52, 4.1);
+  const peak=paPbLevel(29.58);
+  box("PA crown beam",roof,0,peak-.125,0,1.7,.25,1.7);
+  box("PA crown core",0x88412d,0,(peak+paPbLevel(26.475))/2,0,1.35,3.105,1.35);
+  box("Spire collar",roof,0,paPbLevel(27.313)-.38,0,2.42,.76,2.42);
+  box("PA crown cross beam",0x904530,0,paPbLevel(27.338)-.075,0,2.43,.15,.22);
+  // Crown cladding and finial above the structure interpreted from imagery.
+  add("Finial",new T.CylinderGeometry(.42,1.62,1,4),0xb15b40,
+    pos(0,peak-1.03,0),1,2.55,1,rot+pi/4);
+  for(let j=0;j<4;j++) add("Finial rings",pole,brass,pos(0,peak+.29+j*.26,0),.51-j*.1,.12,.51-j*.1);
+  add("Finial tip",pole,brass,pos(0,peak+1.13,0),.07,1.62,.07);
+  box("Bridge landing", white, 0, lift+0.83, 22.45, 10, 0.52, 4.1);
   // 0374 and 0019: pale side margins, segmented central paving and widened end.
   for (const sign of [-1, 1])
-    box("Bridge margin", 0xe3dbcc, sign * 1.95, 1.092, 42, 0.64, 0.023, 35.12);
-  box("Bridge forecourt", 0xc4bbac, 0, 0.57, 60.05, 9, 0.82, 2.01);
-  box("Bridge slab", 0xc8c1af, 0, 0.86, 42.05, 5.02, 0.43, 35.3);
+    box("Bridge margin", 0xe3dbcc, sign * 1.95, lift+1.092, 42, 0.64, 0.023, 35.12);
+  box("Bridge forecourt", 0xc4bbac, 0, lift+0.57, 60.05, 9, 0.82, 2.01);
+  box("Bridge slab", 0xc8c1af, 0, lift+0.86, 42.05, 5.02, 0.43, 35.3);
   for (let j = 0; j < 19; j++) {
     const z = 24.5 + 1.94 * j;
     for (const s of [-1, 1])
-      box("Bridge posts", white, 2.4 * s, 1.53, z, 0.11, 1.06, 0.11);
-    if(j%3===0)box("Deck joint", 0x736860, 0, 1.096, z, 4.73, 0.014, 0.085);
+      box("Bridge posts", white, 2.4 * s, lift+1.53, z, 0.11, 1.06, 0.11);
+    if(j%3===0)box("Deck joint", 0x736860, 0, lift+1.096, z, 4.73, 0.014, 0.085);
     if (j % 3 === 0)
-      box("Bridge piers", 0xaca087, 0, 0.38, z, 3.77, 0.85, 0.58);
+      box("Bridge piers", 0xaca087, 0, 0.38+lift/2, z, 3.77, 0.85+lift, 0.58);
   }
   for (const s of [-1, 1]) {
-    box("Bridge handrail", white, s * 2.4, 2.03, 42, 0.17, 0.16, 35.3);
-    box("Bridge kerb", white, s * 2.4, 1.22, 42, 0.26, 0.33, 35.3);
-    box("Bridge glow", glow, s * 2.29, 1.34, 42, 0.05, 0.064, 35);
+    box("Bridge handrail", white, s * 2.4, lift+2.03, 42, 0.17, 0.16, 35.3);
+    box("Bridge kerb", white, s * 2.4, lift+1.22, 42, 0.26, 0.33, 35.3);
+    box("Bridge glow", glow, s * 2.29, lift+1.34, 42, 0.05, 0.064, 35);
   }
-  for (let j = 0; j < 6; j++)
+  for (let j = 0; j < 11; j++)
     box(
       "Court steps",
       white,
       0,
-      0.995 - j * 0.14,
+      lift+0.995 - j * 0.168,
       60.95 + j * 0.48,
       8,
       0.16,
@@ -365,13 +399,13 @@ export function precinct(T, root, world, arc, tilt) {
     );
   for (const s of [-1, 1]) {
     for (let j = 0; j < 4; j++)
-      box("Bridge lamp", glow, 2.29 * s, 1.45, 26 + j * 10, 0.19, 0.32, 0.23);
+      box("Bridge lamp", glow, 2.29 * s, lift+1.45, 26 + j * 10, 0.19, 0.32, 0.23);
     for (let j = 0; j < 6; j++)
       box(
         "Interior ribs",
         white,
         15.92 * s,
-        7.15,
+        lift+7.15,
         j * 6 - 15,
         0.27,
         11.6,
@@ -379,7 +413,7 @@ export function precinct(T, root, world, arc, tilt) {
       );
   }
   // Standing seams radiate across the crescent between its two parapets.
-  const topAt=(u,v,dh)=>world([u,v],13.09136+.37561*(u-141)/187+dh);
+  const topAt=(u,v,dh)=>world([u,v],tilt[0]+dh);
   const hits=(a)=>{
     const dx=Math.cos(a),dz=Math.sin(a),out=[];
     for(let j=0;j<arc.length;j++){
@@ -454,6 +488,14 @@ export function precinct(T, root, world, arc, tilt) {
   }
   for(let u=25;u<32;u+=2.4)
     box("Annex vents",0x4c5052,u,2,16,.64,.78,.12);
+  // PB2 levels from S2-04-1-1. The projecting finish is independent.
+  const beam=paPbLevel(13.20), column=paPbLevel(12);
+  for(let i=0;i<arc.length-1;i++){
+    const a=arc[i],b=arc[i+1];
+    bar("PB2 edge beam",0x674a38,world(a,beam-.15),world(b,beam-.15),.3,cube);
+    if(i%6===0)bar("PB2 head connection",0x7d614d,world(a,column),world(a,beam-.3),.22,cube);
+    if(i%6===0)bar("PB2 roof column",0x604635,world(a,paPbLevel(1)),world(a,column),.28,cube);
+  }
   // Angular spacing and canopy supports on the circular hall.
   const radial = (a, f, y) =>
     world([224 + 53 * f * Math.cos(a), 97 + 45 * f * Math.sin(a)], y);
@@ -471,8 +513,8 @@ export function precinct(T, root, world, arc, tilt) {
     bar(
       "Raised drum cornice",
       0xd5b690,
-      radial(a, 1.013, 10.05),
-      radial(b, 1.013, 10.05),
+      radial(a, 1.013, paPbLevel(10)+.05),
+      radial(b, 1.013, paPbLevel(10)+.05),
       0.17,
       cube,
     );
@@ -525,15 +567,22 @@ export function precinct(T, root, world, arc, tilt) {
       0.21,
       cube,
     );
-    for(const y of [2.3,5.4,7.8])
+    // Split the dark glazing into bays under the sun screen.
+    if(i<110){
+      const off=([x,y])=>[x+(b[1]-a[1])*.09,y-(b[0]-a[0])*.09];
+      bar("PB2 glazing fins",0x927859,world(off(a),paPbLevel(1)),world(off(a),paPbLevel(10)),.13,cube);
+      for(const y of [2.3,5.12,7.8])
+        bar("PB2 rail",0x8a755e,world(off(a),y),world(off(b),y),.12,cube);
+    }
+    for(const y of [2.3,5.12,7.8])
       bar("Wing transoms",0x574439,world(a,y),world(b,y),.18,cube);
-    bar("Gallery strip", glow, world(a, 9.52), world(b, 9.52), 0.18, cube);
+    bar("Gallery strip", glow, world(a, paPbLevel(10)), world(b, paPbLevel(10)), 0.18, cube);
     for (const f of [0, 0.33, 0.66]) {
       const p = a.map((x, k) => x + (b[k] - x) * f);
       bar(
         "Clerestory blades",
         0xb79363,
-        world(p, 9.53),
+        world(p, paPbLevel(10)),
         world(p, tilt[i] - 0.62),
         0.155,
         cube,
@@ -629,12 +678,12 @@ export function precinct(T, root, world, arc, tilt) {
     }
   }
   // 0372, recessed glazing and warm lintel at the western termination.
-  const endPoint = (t,h) => world([152+27*t+.16,160-21.4*t+.22],h);
-  for (const [lo,hi,color] of [[1.3,2,0x443932],[2,8.7,0x302e2c],[8.7,13.19,0xb39877]]) {
+  const endPoint = (t,h) => world(arc[0].map((v,k)=>v+(arc.at(-1)[k]-v)*t+.15),h);
+  for (const [lo,hi,color] of [[1.3,2,0x443932],[2,paPbLevel(10),0x302e2c],[paPbLevel(10),tilt[0],0xb39877]]) {
     stitch("West wing return",[endPoint(0,lo),endPoint(1,lo)],[endPoint(0,hi),endPoint(1,hi)],mat(color));
   }
   for(let i=0;i<=22;i++)
-    bar("Return mullions",0x816849,endPoint(i/22,2),endPoint(i/22,8.7),.095);
+    bar("Return mullions",0x816849,endPoint(i/22,2),endPoint(i/22,paPbLevel(10)),.095);
   for(let j=0;j<26;j++){
     const u=103+j*10.5,h=1.3+rand()*2;
     add("West trunks",pole,0x584430,world([u,-46+.018*(u-103)+rand()*3],.39*h),.12,h*.78,.12);

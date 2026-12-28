@@ -1,4 +1,4 @@
-import { precinct } from "./precinct.js?v=detail19";
+import { precinct, paPbLevel, pb2Grid } from "./precinct.js?v=struct20";
 import portal from "./mvs-f.js";
 import { cad } from "./cad-data.js";
 import * as T from "three";
@@ -337,21 +337,23 @@ export function reconstruct() {
       const a = (i * Math.PI) / 48;
       return [x + rx * Math.cos(a), y + ry * Math.sin(a)];
     });
-  // The overview clip shows a raised centre. Retain the existing GLB
-  // roof reference (13.09 m) as a conservative cap on the video fit.
+  // PB2-S2-04, S2-04-1-1 and S2-04-2-1. Roof finish and
+  // skylight slope are visual offsets above the structural references.
+  const finTop = paPbLevel(10), beamTop = paPbLevel(13.2);
   const hall = ellipse(224, 97, 53, 45);
   wall("Auditorium", hall, -2, 9.4, finish(0x242323,.29));
-  wall("Auditorium band", hall, 9.4, 10, clad);
+  wall("Auditorium band", hall, 9.4, finTop, clad);
   const crown = ellipse(224, 97, 2, 2);
-  ribbon("Radial roof", hall, crown, 10, 13.09, finish(0x705751));
-  cap("Skylight", crown, 13.09, finish(0x4f3830));
+  ribbon("Radial roof", hall, crown, finTop, beamTop, finish(0x705751));
+  cap("Skylight", crown, beamTop, finish(0x4f3830));
   // 0017: projecting apron, radial seams, two opposed tapered skylights.
   const apron = ellipse(224, 97, 61, 53);
   const drip=ellipse(224,97,59,51);
   ribbon("Entry canopy", hall, drip, 8.4, 7.62, finish(0x54433e));
   ribbon("Glazed outer eave",drip,apron,7.62,7.35,finish(0x466271,.24));
   wall("Canopy drip edge", apron, 7.03, 7.35, bronze);
-  wall("Hall upper cladding", ellipse(224, 97, 53.2, 45.2), 7.98, 9.96, finish(0xb6946d));
+  cap("PB2 drum floor",hall,paPbLevel(1),clad);
+  wall("Hall upper cladding", ellipse(224, 97, 53.2, 45.2), 7.98, finTop-.04, finish(0xb6946d));
   const radial = (angle, r) => [
     224 + Math.cos(angle) * 53 * r,
     97 + Math.sin(angle) * 45 * r,
@@ -362,15 +364,15 @@ export function reconstruct() {
       "Radial seam",
       [radial(a - 0.006, 0.05), radial(a - 0.006, 1)],
       [radial(a + 0.006, 0.05), radial(a + 0.006, 1)],
-      [13.18, 10.09],
-      [13.18, 10.09],
+      [beamTop+.025, finTop+.025],
+      [beamTop+.025, finTop+.025],
       finish(0x38251e),
       false,
     );
   }
   for (const a of [-0.726, 2.35]) {
     const fan = (t, r) => radial(a + t * 0.173, r);
-    const level = (r) => 13.33 - 3.16 * r;
+    const level = (r) => beamTop+.24 - (beamTop-finTop+.13)*r;
     for (let j = 0; j < 4; j++) {
       const l = -1 + j * 0.5,
         r = l + 0.46;
@@ -408,27 +410,23 @@ export function reconstruct() {
       );
     }
   }
-  // 0372 rim back-projection using the nominal roof height. Preserve the
-  // existing drum centre and leave clearance for the inner parapet.
-  const arc = curve([
-    [152,160],[142,150],[136,142],[130,128],[128,107],[128,83],
-    [137,57],[153,33],[174,14],[197,3],[226,-1.5],[258,4.3],[285,13],
-    [308,28],[325.5,48.5],[330,62],[328,74],[322,82],[316,87.6],
-    [308,90],[301,90],[291,87],[282,81.6],[272,71],[257,58],
-    [240,50],[219,48],[196,55],[180,69],[170,87],[166,105],
-    [170,119],[179,138.6]
-  ], 192);
-  const tilt = arc.map(([x]) => 13.09136 + (0.37561 * (x - 141)) / 187);
+  // PB2 structural grid in metres, projected into the existing site frame.
+  const arc = curve(pb2Grid,192);
+  const tilt = arc.map(()=>beamTop+.14);
+  // Interior floor plates are schematic. SFL tags on S2-04 refer
+  // to separate structural surfaces, not to the shingle finish.
+  cap("PB2 ground level",arc,paPbLevel(1),finish(0xb6a794));
+  cap("PB2 upper slab",arc,paPbLevel(4.95),finish(0x8a7765));
   cap("Crescent roof", arc, tilt, finish(0x928584));
-  for(const [curvePoints,label] of [[arc.slice(0,133),"Outer parapet"],[arc.slice(132),"Inner parapet"]]){
-    const h=curvePoints.map(([x])=>13.09136+0.37561*(x-141)/187);
+  for(const [curvePoints,label] of [[arc.slice(0,111),"Outer parapet"],[arc.slice(110),"Inner parapet"]]){
+    const h=curvePoints.map(()=>beamTop+.14);
     ribbon(label,curvePoints,curvePoints,h,h.map(v=>v+.56),finish(0xb69a79),false);
   }
   const apronSteps=curve([[136,146],[141,151],[152,157],[173,165],[198,172]],42);
   const seam=apronSteps.map(([x,z],i)=>[x+29-18*i/42,z-20-6*i/42]);
-  ribbon("Forecourt paving",apronSteps,seam,1.29,1.29,finish(0xcbb7a1),false);
+  ribbon("Forecourt paving",apronSteps,seam,paPbLevel(1),paPbLevel(1),finish(0xcbb7a1),false);
   for(const i of [6,10,15,22,26,31,36,40])
-    ribbon("Forecourt inlay",[apronSteps[i],seam[i]],[apronSteps[i+1],seam[i+1]],1.31,1.31,finish(0x9a7559),false);
+    ribbon("Forecourt inlay",[apronSteps[i],seam[i]],[apronSteps[i+1],seam[i+1]],paPbLevel(1)+.02,paPbLevel(1)+.02,finish(0x9a7559),false);
 
   wall(
     "Crescent fascia",
@@ -440,11 +438,11 @@ export function reconstruct() {
   wall(
     "Crescent clerestory",
     arc,
-    9.6,
+    finTop,
     tilt.map((h) => h - 0.65),
     finish(0x957658),
   );
-  wall("Crescent facade", arc, -2, 9.6, finish(0x342b29,.29));
+  wall("Crescent facade", arc, -2, finTop, finish(0x342b29,.29));
   // Curved soffit with a light border visible from the central drum, 0372.
   const soffit=arc.map(([u,v])=>[u+(224-u)*.022,v+(97-v)*.022]);
   ribbon("Inner roof edging",arc,soffit,tilt.map(h=>h+.04),tilt.map(h=>h+.04),trim);
@@ -458,7 +456,7 @@ export function reconstruct() {
     screenH.push(low, low, high, high);
     faces.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
   };
-  const outer = arc.slice(0, 133).map(([x, y], i) => {
+  const outer = arc.slice(0, 111).map(([x, y], i) => {
     const a = arc[Math.max(0, i - 1)],
       b = arc[i + 1],
       dx = b[0] - a[0],
