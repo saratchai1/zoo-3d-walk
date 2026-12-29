@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wild Atlas • เลือกพื้นที่สำรวจ</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark}body{background:#0b221f;color:#f5f3e7;margin:0;font:16px/1.6 system-ui,sans-serif}
+a{color:inherit;text-decoration:none}main{max-width:1230px;margin:auto;padding:0 clamp(14px,4vw,50px) 55px}
+header,.row,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:20px 0;color:#f9d587}header b{font:600 15px Georgia,serif;letter-spacing:.2em}
+header a,nav a,footer a{color:#ffe6aa;border:1px solid #f7e3b445;border-radius:40px;padding:7px 15px;font-size:14px}header a:hover,nav a:hover,footer a:hover{color:#122e28;background:#efcd87}
+.hero{position:relative;isolation:isolate;display:flex;justify-content:center;flex-direction:column;min-height:clamp(275px,32vw,405px);background:#163632;border-radius:25px;overflow:hidden;padding:clamp(22px,4vw,54px)}
+.hero img{position:absolute;right:0;top:0;width:76%;height:100%;object-fit:cover;z-index:-2}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#163632 24%,#163632e0 33%,#1636320f 68%);z-index:-1}
+.hero small,.meta{font-size:12px;letter-spacing:.15em;color:#f0ca85;font-weight:650}
+h1{font-size:clamp(32px,4.5vw,58px);letter-spacing:-.03em;margin:8px 0 0;line-height:1.34}
+.hero p{margin:4px 0 24px;color:#d3e8da}
+.hero strong{color:#132f28;background:#ffd681;border-radius:30px;padding:12px 21px;align-self:flex-start}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:32px 22px;margin:30px 0}
+article{min-width:0;display:flex;flex-direction:column}
+.photo{position:relative;overflow:hidden;border-radius:18px;display:block;aspect-ratio:1.84;background:#14342e}
+.photo img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
+.photo:hover img{transform:scale(1.045)}.photo:before{position:absolute;inset:30% 0 0;background:linear-gradient(transparent,#041915da);content:"";z-index:1}
+.photo .row{position:absolute;inset:auto 19px 13px;z-index:2}
+.photo b{font-size:clamp(23px,2.2vw,29px)}.photo i{font-style:normal;border:1px solid #ffffff6b;border-radius:50%;background:#17372a6b;padding:4px 10px;font-size:19px}
+h2{font-size:18px;margin:13px 0 3px}
+article p{font-size:15px;color:#c3d3c5;margin:0 0 13px}
+nav{flex-wrap:wrap;justify-content:flex-start;gap:7px;margin-top:auto}
+footer{border-top:1px solid #e8dca533;padding-top:20px;justify-content:flex-start;flex-wrap:wrap}
+.note{font-size:14px;color:#afc6ba;max-width:80ch}
+@media(max-width:730px){
+ .grid{grid-template-columns:1fr;gap:26px}.hero{justify-content:flex-end;padding:22px;min-height:375px}
+ .hero img{top:0;width:100%;height:auto;aspect-ratio:1.6;object-fit:cover}
+ .hero:before{background:linear-gradient(0deg,#163632 44%,transparent 72%)}.hero strong{padding:10px 18px}
+ header b{font-size:13px}header a,nav a,footer a{font-size:13px;padding:7px 13px}h2{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){.photo img{transition:none}}
+</style></head>
+<body><main>
+<header><b>WILD ATLAS</b><a href="master-unified.html">เปิดผัง 3D ↗</a></header>
+<a class="hero" href="master-unified.html">
+<img src="ut-views/all.webp" alt="ผังรวมพื้นที่สวนสัตว์คลองหก"><small>PATHUM THANI　/　R18</small>
+<h1>สำรวจสวนสัตว์</h1><p>คลองหก · 4 โซน 5 พื้นที่จัดแสดง</p><strong>เริ่มจากผังรวม　↗</strong></a>
+<div class="grid"><article><a class="photo" href="master-unified.html?view=Z0"><img src="ut-views/Z0.webp" alt="ควายน้ำ"><span class="row"><b><span class="meta">01　</span>ควายน้ำ</b><i>↗</i></span></a><h2>ผิวหินและทางเดินริมบ่อ</h2><p>เกลี่ยพื้น 9 จุดและปรับปลายหินจำลอง 2 ชิ้นในชั้นนำเสนอ คงระดับน้ำเดิม −1.12 ม.</p><nav><a href="master-unified.html?view=Z2">ขอบน้ำ ↗</a><a href="master-unified.html?view=buffalo-walk">มุมเดิน ↗</a></nav></article>
+<article><a class="photo" href="master-unified.html?view=Z7"><img src="ut-views/Z7.webp" alt="ช้าง"><span class="row"><b><span class="meta">02A　</span>ช้าง</b><i>↗</i></span></a><h2>ทางลาด S2 และพื้น D1</h2><p>คืนผิวดินจากข้อมูลสถานี 084 ปรับช่องลอด E17 และหลบแนวหินบนทางเดินเสมือน</p><nav><a href="master-unified.html?view=S2">ทางลาด S2 ↗</a><a href="master-unified.html?view=D1">พื้น D1 ↗</a></nav></article>
+<article><a class="photo" href="master-unified.html?view=Z3"><img src="ut-views/Z3.webp" alt="เก้ง"><span class="row"><b><span class="meta">02B　</span>เก้ง</b><i>↗</i></span></a><h2>ศาลาและสะพาน 04</h2><p>แยกเสา 4 ต้นและทางลอดออกจากผิวหิน บริเวณ D02 และ D-R070 ยังมีช่องที่ต้องตรวจเพิ่ม</p><nav><a href="master-unified.html?view=D53">ศาลา ↗</a><a href="master-unified.html?view=D02">ทางลอด ↗</a><a href="master-unified.html?view=D04">สะพาน 04 ↗</a></nav></article>
+<article><a class="photo" href="master-unified.html?view=Z9"><img src="ut-views/Z9.webp" alt="นกกระเรียน"><span class="row"><b><span class="meta">03　</span>นกกระเรียน</b><i>↗</i></span></a><h2>ทางเดินและรอยต่อหิน</h2><p>คืนรายละเอียดทางเดิน 4 ชิ้นและปรับผิวประกอบ 42 คู่ จุดตรวจ C-W001 ยังคลาด 47.61 มม.</p><nav><a href="master-unified.html?view=C01">ทางเดิน ↗</a><a href="master-unified.html?view=C02">รอยต่อหิน ↗</a></nav></article>
+<article><a class="photo" href="master-unified.html?view=P"><img src="ut-views/P.webp" alt="แอฟริกา"><span class="row"><b><span class="meta">04　</span>แอฟริกา</b><i>↗</i></span></a><h2>ริมบ่อและซุ้มหิน</h2><p>ปรับตลิ่ง ผิวทาง และตำแหน่งแสดงต้นไม้รอบหิน เก็บหินครบ 380 ชิ้นทั้งสามระยะ</p><nav><a href="master-unified.html?view=Q">ตลิ่ง ↗</a><a href="master-unified.html?view=T">หิน R014 ↗</a><a href="master-unified.html?view=U">ใต้ซุ้ม ↗</a></nav></article>
+<article><a class="photo" href="master-unified.html?view=18"><img src="ut-views/18.webp" alt="อาคารทางเข้า"><span class="row"><b><span class="meta">R18　</span>อาคารทางเข้า</b><i>↗</i></span></a><h2>PA · PB1 · PB2</h2><p>ยึดตำแหน่งอาคารขายบัตรจาก R18 พื้นโถงยังรอยืนยันหมุดระดับร่วม</p><nav><a href="master-unified.html?view=J">อาคาร PA ↗</a><a href="master-unified.html?view=26">เดินจากลาน ↗</a><a href="master-unified.html?view=L">อาคาร PB2 ↗</a></nav></article>
+</div><footer><a href="master-unified.html">เปิดผังรวม 3D ↗</a><a href="master-r83-compare.html">ภาพก่อนและหลังควายน้ำ ↗</a></footer>
+<p class="note">ภาพจากโมเดลรุ่นตรวจร่วม R83 และแอฟริกา v8.3 มีผิวจำลองในส่วนที่สแกนไม่ถึง เลือก As-Built ในหน้าสำรวจเพื่อดูชั้นเดิม ใช้แบบที่ตรวจรับแล้วสำหรับงานวัดระยะ</p>
+</main></body></html>
