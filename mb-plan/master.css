@@ -1,0 +1,41 @@
+#sound,#sound svg{display:none!important}
+#layerNote{color:#ffe3a5;font-size:12px;letter-spacing:.025em;margin-top:4px}
+#explorer .pin.building{background:#153c35ee;color:#fff3d3;border:1px solid #f7d29377}
+#explorer .pin.building:before{background:#ffc760}
+#explorer .pin:hover{background:#ffe3a5;color:#133931}
+#explorer .pin{box-shadow:0 6px 24px #0f282944;font-weight:600}
+#tools button:disabled,#zoom-reset:disabled{opacity:.5;cursor:default}
+#info select {font-size:13px;cursor:pointer}
+.overview #info #zoneRender,.overview #info #fact{display:none!important}
+#fallback{background:linear-gradient(150deg,#092827ce,#081c1afc),url("../flight.webp") center/cover}
+@media(max-width:650px){
+#explorer .pin{font-size:11px;padding:6px 10px}
+#layerNote{font-size:10px}
+}
+
+#explorer #info{border-radius:24px;background:linear-gradient(128deg,#0b2724ef,#102d28db);border:1px solid #d1e8d02e;box-shadow:0 16px 50px #041c1a26;padding-right:49px}
+#summary{position:absolute;right:8px;top:10px;display:grid;place-items:center;width:32px;height:32px;padding:0;background:#ebf5dd15;font:20px system-ui;color:#f7e6ba}
+#summary:hover,#summary:focus-visible{background:#ebf5dd44}
+#explorer #info.compact>:not(#summary,#place,#cadKey){display:none!important}
+#explorer #info.compact{padding:12px 48px 12px 17px;border-radius:30px}
+#explorer #info.compact #place{font-size:16px;line-height:26px;margin:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#review{color:#f2ce8b;text-decoration:none;font-size:13px;display:none;margin-top:6px}
+#review:hover{text-decoration:underline}
+:is(.overview,.buffaloView) #review{display:block}
+#explorer .pin.raise{margin-top:-56px}
+#explorer .pin.raise:before{position:absolute;content:"";top:100%;width:1px;height:57px;left:50%;background:#fff4cd}
+#explorer .pin.raise:after{margin-top:54px;margin-left:-3px}
+#explorer .pin.building{padding:8px 13px;letter-spacing:.07em}
+#explorer #info small:before{width:22px}
+.overview #info small{display:block}
+.overview #info h2{font-size:clamp(20px,1.55vw,28px);margin-bottom:0}
+@media(max-width:720px),(max-height:610px){
+ #explorer #info{padding:10px 42px 12px 14px;max-width:min(68vw,270px);border-radius:20px}
+ #explorer #info #summary{top:6px;right:6px}
+ #explorer #info.compact{padding:9px 42px 9px 13px}
+ #explorer #info.compact #place{font-size:13px}
+ #explorer .pin.building{font-size:11px;padding:5px 10px}
+ #review{font-size:11px}
+ #explorer #info #position {letter-spacing:.05em}
+ #explorer #info #angles{font-size:12px}
+}

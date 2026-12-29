@@ -1,0 +1,162 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Africa • HFE07 | v8.2</title>
+<link rel="icon" href="data:,"><style>
+*{box-sizing:border-box}body{margin:0;background:#e3e5dc;color:#fff;font:15px Tahoma,Arial,sans-serif}canvas{display:block;touch-action:none}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 14px;background:#132f28f2;box-shadow:0 6px 28px #0f231d30;border-radius:18px;width:max-content;max-width:96%;flex-wrap:wrap}header{top:14px}footer{bottom:14px}b{letter-spacing:2px;color:#f7d286;font:600 14px Georgia}select,button{font:inherit;border:0;padding:8px 14px;background:#325049;color:inherit;border-radius:12px;cursor:pointer}button[aria-pressed=true]{background:#f4d791;color:#122f24}small{text-align:center;display:block;width:100%;color:#d4e3d8;line-height:1.6}#msg{position:fixed;inset:40% 10% auto;background:#17332d;padding:20px;border-radius:14px;text-align:center}a{color:#fee1af}@media(max-width:640px){body{font-size:12px}button,select{padding:7px 9px}header,footer{gap:5px;padding:9px}b{font-size:12px}}
+</style>
+<header><b>AFRICA　/　HFE07</b><select aria-label="มุมมอง" id="view"><option value="orbit">มุมโดรน • R001, R002</option><option value="all">ภาพรวม 168 กลุ่ม</option><option value="top">ยอดหิน</option><option value="cave">ถ้ำและช่องลอด</option><option value="back">ด้านหลัง • R002</option><option value="side">ด้านข้าง • R001</option><option value="arch">ซุ้มหิน • R004</option><option value="under">ใต้ซุ้ม • R004</option><option value="small">กลุ่มย่อย • R013</option></select><button id="reset">คืนมุม</button><button id="terrain" aria-pressed="false">พื้นจำลอง</button></header>
+<footer><button data-v="old">ก่อน · v8.1</button><button data-v="new">v8.2 · แบบ</button><button data-v="vis" aria-pressed="true">v8.2 + ผิวจำลอง</button><button data-v="diff">เน้นรอยต่อ</button><small id="note">กำลังเตรียมโมเดล</small></footer>
+<div id="msg">กำลังโหลดโมเดลละเอียด …</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js';
+const $=x=>document.getElementById(x), msg=$('msg'),view=$('view');
+const fallback=()=>msg.innerHTML='เปิดโมเดลไม่ได้ในอุปกรณ์นี้ · <a href="africa-v82-preview.jpg">ดูภาพสำรอง</a>';
+try{
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.append(r.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,600);
+scene.background=new T.Color(0xe3e5dc);
+scene.add(new T.HemisphereLight(0xfff7e3,0xccb5b4,1.21));
+const sun=new T.DirectionalLight(0xfff5de,2.15);
+sun.position.set(130,75,57);sun.target.position.set(170,1,102);scene.add(sun,sun.target);
+sun.castShadow=true;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
+Object.assign(sun.shadow.camera,{left:-51,right:51,bottom:-50,top:50,near:1,far:190});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;
+const ground=new T.Mesh(new T.PlaneGeometry(450,450),new T.ShadowMaterial({opacity:.21}));
+ground.rotation.x=-Math.PI/2;ground.position.set(173,-.64,102);ground.receiveShadow=true;scene.add(ground);
+const modes={old:'v8.1 • ก่อนปรับ',new:'Rev F • ชั้นเขียนแบบ รวมส่วนประมาณที่ระบุในแบบ',vis:'v8.2 • รวมผิวจำลองและรอยต่อ 38 คู่ และผิวปิดรูย่อย 9 ชิ้น',diff:'สีทอง • รอยต่อจำลอง ห้ามใช้ถอดปริมาณ'};
+const target=new T.Vector3(),delta=new T.Spherical();let mode='vis',focus='',queued=false;
+function draw(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;camera.position.setFromSpherical(delta).add(target);camera.lookAt(target);ground.visible=!terrain&&camera.position.y>1;r.render(scene,camera)})}
+const marks=new T.Group();scene.add(marks);
+const meshes=[];
+let terrain=false;
+$('terrain').onclick=()=>{terrain=!terrain;$('terrain').setAttribute('aria-pressed',terrain);apply(mode)};
+function apply(value){
+ mode=value;
+ for (const m of meshes) {
+  const {tag,kind,material,change}=m.userData;
+  const {skin,other}=m.userData;
+  m.visible=(!focus||focus.split(' ').includes(tag)&&(!other||focus.split(' ').includes(other)))&&(kind===0||mode!=='new'&&(kind!==5||mode!=='old'));
+  if(kind===3||kind===4)m.visible=terrain;
+  if(skin){const [n,c]=skin[mode==='old'?0:1];m.geometry.setAttribute('normal',n);m.geometry.setAttribute('color',c)}
+  if(change){const a=m.geometry.attributes.position;const [ids,prev,updated]=change;
+   ids.forEach((id,k)=>a.array.set((mode==='old'?prev:updated).subarray(3*k,3*k+3),id*3));a.needsUpdate=true}
+  m.material=kind===5&&mode==='diff'?gold:material;
+ }
+ for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===mode);
+ $('note').textContent=modes[mode]+'　·　ลากเพื่อหมุน เลื่อนเพื่อซูม';r.shadowMap.needsUpdate=true;draw()
+}
+const presets={orbit:[[169,3.6,82],[189,65,2.6],30.6,'R001 R002 R004 R006'],all:[[174,3,104],[217,111,20],43,''],top:[[167,4,89],[167,103,88.97],39,'R001 R002 R004 R006'],cave:[[170,1.8,124],[178,6,95],48,'R005 CAVE']};
+Object.assign(presets,{
+ back:[[178,5,86],[170,7,112],56,'R002'],
+ side:[[157,4,83],[127,4,87],53,'R001'],
+ arch:[[146,3,101],[145,2.4,82],54,'R004'],
+ under:[[145,2.65,101.6],[145,1.58,97.3],98,'R004'],
+ small:[[198,3,116],[170,7,115],52,'R013 R007 R010'],
+ all:[[175,2,111],[190,151,68],58,'']
+});
+const gold=new T.MeshStandardMaterial({color:0xd99228,side:T.DoubleSide});
+function reset(){
+ let [t,p,f,s]=presets[view.value]||presets.orbit;target.fromArray(t);delta.setFromVector3(new T.Vector3(...p).sub(target));focus=s;
+ camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(f/2))/Math.min(camera.aspect,1.6)));camera.updateProjectionMatrix();apply(mode)
+}
+function size(){camera.aspect=innerWidth/innerHeight;r.setSize(innerWidth,innerHeight);reset()}
+window.onresize=size;size();view.onchange=reset;$('reset').onclick=reset;
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>apply(b.dataset.v);
+const c=r.domElement,pointers=new Map();let pinch=0;
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);pinch=0};
+c.onlostpointercapture=e=>pointers.delete(e.pointerId);
+function zoom(k){delta.radius=T.MathUtils.clamp(delta.radius*k,.16,320);draw()}
+c.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
+c.onpointermove=e=>{let old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pointers.size===2){const [a,b]=pointers.values(),d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch&&d)zoom(pinch/d);pinch=d;return}
+ delta.theta-=(e.clientX-old[0])*.006;delta.phi=T.MathUtils.clamp(delta.phi-(e.clientY-old[1])*.006,.001,2.35);draw()};
+const model=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.91});
+model.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 localP;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlocalP=position;');
+ shader.fragmentShader='varying vec3 localP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec3 p=localP;
+ float wide=sin(3.4*p.x+2.1*p.z+sin(p.y*3.)) * cos(p.z*3.5+p.y*5.7);
+ float grain=fract(sin(dot(floor(p*84.),vec3(.173,.739,.83)))*4513.);
+ float grit=fract(sin(dot(floor(p*19.),vec3(.27,.81,.471)))*6447.);
+ diffuseColor.rgb*=.87+.081*wide+.15*grain+.11*grit;
+ `);
+};
+async function loadBatch(batch){
+ const res=await fetch('./af81-'+batch+'.bin');if(!res.ok)throw Error('Missing '+batch);
+ const data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ let i=0;const dec=new TextDecoder();
+ function read(type,count){const a=new type(data,i,count);i+=a.byteLength;return a}
+ while(i<data.byteLength){
+  const tag=dec.decode(read(Uint8Array,8)).replaceAll('\0','');
+  const [kind,red,green,blue]=read(Uint8Array,4),[n,m,k]=read(Uint32Array,3);
+  const a=read(Float32Array,3*n),nc=read(Int8Array,4*n),indices=read(Uint32Array,m);
+  const ids=read(Uint32Array,k),prev=read(Float32Array,3*k);
+  const g=new T.BufferGeometry(),norm=new Int8Array(3*n),color=new Uint8Array(3*n),rgb=[red,green,blue].map(x=>255*Math.pow(x/255,2.2));
+  for(let j=0;j<n;j++){
+   const lum=(nc[4*j+3]&255)/155;
+   for(let l=0;l<3;l++){norm[3*j+l]=nc[4*j+l];color[3*j+l]=Math.min(255,rgb[l]*lum)}
+  }
+  g.setIndex(new T.BufferAttribute(indices,1));
+  g.setAttribute('position',new T.BufferAttribute(a,3));
+  g.setAttribute('color',new T.BufferAttribute(color,3,true));
+  g.setAttribute('normal',new T.BufferAttribute(norm,3,true));
+  const o=new T.Mesh(g,model);o.castShadow=o.receiveShadow=true;
+  o.userData={tag,kind,material:model};
+  scene.add(o);meshes.push(o);
+  if(kind===0){
+   g.computeBoundingSphere();const bb=g.boundingSphere;
+   presets[tag]=[bb.center.toArray(),bb.center.clone().add(new T.Vector3(.7,.85,-2.3).multiplyScalar(bb.radius)).toArray(),58,tag];
+   view.add(new Option('หิน • '+tag,tag))
+  }
+ }
+}
+async function detail(){
+ const res=await fetch('./af82-detail.bin');
+ if(!res.ok)throw Error('detail');
+ const data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ let i=0;const dec=new TextDecoder();
+ function read(type,count){const a=new type(data,i,count);i+=a.byteLength;return a}
+ const name=()=>dec.decode(read(Uint8Array,8)).replaceAll('\0','');
+ while(i<data.byteLength){
+  const tag=name(),other=name(),[kind,n,k]=read(Uint32Array,3);
+  const o=meshes.find(m=>m.userData.kind===(kind===5?2:kind)&&m.userData.tag===tag),g=o.geometry;
+  if(kind===0){
+   const ids=read(Uint32Array,n),pos=read(Float32Array,n*3),prev=new Float32Array(n*3);
+   ids.forEach((id,h)=>prev.set(g.attributes.position.array.subarray(3*id,3*id+3),3*h));
+   o.userData.change=[ids,prev,pos];continue
+  }
+  const bytes=read(Int8Array,n*4),norm=new Int8Array(n*3),col=new Uint8Array(n*3);
+  const orig=g.attributes.color.array;
+  if(kind===2&&g.attributes.position.count!==n)throw Error(tag);
+  for(let j=0;j<n;j++)for(let h=0;h<3;h++){
+   norm[3*j+h]=bytes[4*j+h];col[3*j+h]=Math.min(255,orig[(kind===2?3*j:0)+h]*(bytes[4*j+3]&255)/160)
+  }
+  const nn=new T.BufferAttribute(norm,3,true),cc=new T.BufferAttribute(col,3,true);
+  if(kind===2)o.userData.skin=[[g.attributes.normal,g.attributes.color],[nn,cc]];
+  else{
+   const geom=new T.BufferGeometry();
+   geom.setAttribute('position',new T.BufferAttribute(read(Float32Array,3*n),3));
+   geom.setIndex(new T.BufferAttribute(read(Uint32Array,k),1));geom.setAttribute('normal',nn);geom.setAttribute('color',cc);
+   const m=new T.Mesh(geom,model);m.userData={tag,other,kind,material:model};m.castShadow=m.receiveShadow=true;
+   scene.add(m);meshes.push(m)
+  }
+ }
+ const views={"CAVE_R005": [[162.3474884033203, 0.47359520196914673, 124.19265747070312], [163.59340261730173, 2.4735952019691467, 126.5880066668328], 55, "CAVE R005"], "CAVE_R068": [[181.63104248046875, 2.4289464950561523, 128.08978271484375], [182.69658363197087, 4.428946495056152, 125.60893164022126], 55, "CAVE R068"], "CAVE_RX003": [[180.713623046875, 2.3040976524353027, 129.12655639648438], [183.30298287628187, 4.304097652435303, 129.89155030093983], 55, "CAVE RX003"], "R003_RX002": [[193.49261474609375, 2.015742063522339, 101.80326843261719], [194.78299331182663, 4.015742063522339, 99.43157638745257], 55, "R003 RX002"], "R005_R138": [[179.31356811523438, 0.9274444580078125, 121.06674194335938], [178.51409566882455, 2.9274444580078125, 118.48781894965997], 55, "R005 R138"], "R005_RX003": [[161.91561889648438, 3.1631712913513184, 129.38836669921875], [164.56863140057646, 5.163171291351318, 129.88988903484397], 55, "R005 RX003"], "R007_R010": [[198.87164306640625, 4.173781394958496, 115.27635955810547], [201.54837241567822, 6.173781394958496, 115.6300826005356], 55, "R007 R010"], "R007_RX001": [[201.10382080078125, 5.472163200378418, 110.0462646484375], [203.79411356456504, 7.472163200378418, 110.2750108945982], 55, "R007 RX001"], "R010_RX001": [[198.32989501953125, 5.907721519470215, 123.60049438476562], [200.70214241113962, 7.907721519470215, 122.31113705919319], 55, "R010 RX001"], "R013_R107": [[197.65118408203125, 1.7714920043945312, 106.93931579589844], [195.28451348274777, 3.7714920043945312, 105.63975037835026], 55, "R013 R107"], "R013_R230": [[192.5765380859375, 1.1752088069915771, 111.47245788574219], [190.07687053287114, 3.175208806991577, 112.49307638652849], 55, "R013 R230"], "R013_RX001": [[190.28170776367188, 1.058733582496643, 123.91130065917969], [192.55067385714494, 3.058733582496643, 122.44781411442791], 55, "R013 RX001"], "R022_R031": [[143.54397583007812, 4.927064895629883, 129.83303833007812], [145.86934520399592, 6.927064895629883, 131.20513791642205], 55, "R022 R031"], "R022_R202": [[145.62567138671875, 1.2689762115478516, 128.83065795898438], [145.98849344867892, 3.2689762115478516, 126.15514676458527], 55, "R022 R202"], "R022_RX010": [[143.5053253173828, 5.159824848175049, 131.10595703125], [146.12447472169748, 7.159824848175049, 131.76174388524913], 55, "R022 RX010"], "R025_RX007": [[216.2688751220703, 4.225507736206055, 96.22135162353516], [218.9335206457363, 6.225507736206055, 95.785847050417], 55, "R025 RX007"], "R027_R056": [[148.34375, -0.5279873609542847, 88.86276245117188], [151.025179618583, 1.4720126390457153, 88.54663715862822], 55, "R027 R056"], "R031_RX010": [[144.01596069335938, 4.369950294494629, 132.17726135253906], [146.7156534417982, 6.369950294494629, 132.1365297428633], 55, "R031 RX010"], "R068_RX003": [[182.149658203125, 2.8172504901885986, 129.2059783935547], [182.74149815030822, 4.817250490188599, 131.8403142637349], 55, "R068 RX003"], "R101_R239": [[200.4865264892578, 1.5682276487350464, 87.12905883789062], [201.0434261930024, 3.5682276487350464, 84.48711585592278], 55, "R101 R239"], "RX001_RX057": [[199.75880432128906, 1.8158361911773682, 127.64706420898438], [202.24149423039663, 3.815836191177368, 126.58581456106194], 55, "RX001 RX057"], "RX001_RX082": [[205.85435485839844, 1.681725263595581, 108.71855926513672], [203.54377553301944, 3.681725263595581, 107.32169736031892], 55, "RX001 RX082"], "RX004_RX089": [[189.4256591796875, 1.2705094814300537, 137.5111846923828], [187.03695142717018, 3.2705094814300537, 136.25258417074633], 55, "RX004 RX089"], "RX004_RX136": [[189.11727905273438, 1.4299932718276978, 137.74337768554688], [186.7438586468092, 3.4299932718276978, 136.45618089533258], 55, "RX004 RX136"], "RX006_RX028": [[196.821533203125, 2.270822048187256, 139.81146240234375], [194.5446133373612, 4.270822048187256, 138.36038145184853], 55, "RX006 RX028"], "RX007_RX015": [[219.72305297851562, 4.299176216125488, 99.38396453857422], [220.08656363535104, 6.299176216125488, 96.70854681373814], 55, "RX007 RX015"], "RX007_RX101": [[215.73623657226562, 1.7056142091751099, 99.49151611328125], [217.50797699253127, 3.70561420917511, 101.52890068257514], 55, "RX007 RX101"], "RX013_RX103": [[163.16885375976562, 2.178539276123047, 153.44879150390625], [164.46476342051943, 4.178539276123047, 155.81746584859042], 55, "RX013 RX103"], "RX015_RX084": [[222.45687866210938, 2.529585361480713, 97.32353973388672], [219.9405822808459, 4.529585361480713, 96.34463599927324], 55, "RX015 RX084"], "RX018_RX028": [[203.07708740234375, 2.7147557735443115, 136.13206481933594], [201.63702465788595, 4.7147557735443115, 138.41596921576428], 55, "RX018 RX028"], "RX020_RX069": [[147.30148315429688, 1.24373197555542, 138.158935546875], [149.616398145699, 3.24373197555542, 136.76927062950043], 55, "RX020 RX069"], "RX029_RX083": [[151.53103637695312, 1.6493021249771118, 154.29446411132812], [148.8803397360117, 3.649302124977112, 153.78084234611387], 55, "RX029 RX083"], "RX035_RX165": [[157.48196411132812, 1.425479769706726, 157.95880126953125], [154.79901610553642, 3.425479769706726, 158.2617699118332], 55, "RX035 RX165"], "RX070_RX081": [[155.2189178466797, 1.0358333587646484, 156.33346557617188], [155.22801210646898, 3.0358333587646484, 159.0334502602838], 55, "RX070 RX081"], "RX071_RX132": [[160.5419921875, 2.1441001892089844, 138.6544189453125], [159.29375866256626, 4.144100189208984, 136.26027754029244], 55, "RX071 RX132"], "RX089_RX136": [[189.21871948242188, 1.1751155853271484, 137.51258850097656], [191.7690252864181, 3.1751155853271484, 138.39912124493085], 55, "RX089 RX136"], "RX127_RX145": [[155.434326171875, 1.2046592235565186, 134.31820678710938], [155.64056924246822, 3.2046592235565186, 137.01031818819075], 55, "RX127 RX145"], "RX130_RX142": [[151.1787567138672, 1.1696803569793701, 148.9232940673828], [149.90655014372408, 3.16968035697937, 151.30478319036547], 55, "RX130 RX142"]};
+ Object.assign(presets,views);
+ for(const id in views)view.add(new Option('รอยต่อ • '+id.replace('_',' + '),id));
+}
+
+loadBatch('main').then(async()=>{
+ reset();msg.textContent="กำลังโหลดกลุ่มย่อยและผิวรอยต่อ…";
+ $('note').textContent+=' • กำลังโหลดกลุ่มย่อย';
+ await Promise.all([loadBatch('minor'),loadBatch('ground')]);
+ if(meshes.length!==335)throw Error('Model manifest '+meshes.length);
+ await detail();if(meshes.length!==382)throw Error("Incomplete");
+ const start=new URLSearchParams(location.search).get('view');
+ if(start&&Object.hasOwn(presets,start))view.value=start;
+ msg.hidden=true;reset();document.body.dataset.ready='true'
+}).catch(e=>{msg.hidden=false;fallback();console.error(e)});
+
+}catch(e){fallback();console.error(e)}
+</script></html>

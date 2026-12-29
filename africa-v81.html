@@ -1,0 +1,124 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Africa • HFE07 | v8.1</title>
+<link rel="icon" href="data:,"><style>
+*{box-sizing:border-box}body{margin:0;background:#e3e5dc;color:#fff;font:15px Tahoma,Arial,sans-serif}canvas{display:block;touch-action:none}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 14px;background:#132f28f2;box-shadow:0 6px 28px #0f231d30;border-radius:18px;width:max-content;max-width:96%;flex-wrap:wrap}header{top:14px}footer{bottom:14px}b{letter-spacing:2px;color:#f7d286;font:600 14px Georgia}select,button{font:inherit;border:0;padding:8px 14px;background:#325049;color:inherit;border-radius:12px;cursor:pointer}button[aria-pressed=true]{background:#f4d791;color:#122f24}small{text-align:center;display:block;width:100%;color:#d4e3d8;line-height:1.6}#msg{position:fixed;inset:40% 10% auto;background:#17332d;padding:20px;border-radius:14px;text-align:center}a{color:#fee1af}@media(max-width:640px){body{font-size:12px}button,select{padding:7px 9px}header,footer{gap:5px;padding:9px}b{font-size:12px}}
+</style>
+<header><b>AFRICA　/　HFE07</b><select aria-label="มุมมอง" id="view"><option value="orbit">มุมโดรน • R001, R002</option><option value="all">ภาพรวม 168 กลุ่ม</option><option value="top">ยอดหิน</option><option value="cave">ถ้ำและช่องลอด</option><option value="back">ด้านหลัง • R002</option><option value="side">ด้านข้าง • R001</option><option value="arch">ซุ้มหิน • R004</option><option value="under">ใต้ซุ้ม • R004</option><option value="small">กลุ่มย่อย • R013</option></select><button id="reset">คืนมุม</button><button id="terrain" aria-pressed="false">พื้นจำลอง</button></header>
+<footer><button data-v="old">ก่อน · v8</button><button data-v="new">v8.1 · แบบ</button><button data-v="vis" aria-pressed="true">v8.1 + ผิวจำลอง</button><button data-v="diff">ผิวที่เติม</button><small id="note">กำลังเตรียมโมเดล</small></footer>
+<div id="msg">กำลังโหลดโมเดลละเอียด 34 MiB…</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js';
+const $=x=>document.getElementById(x), msg=$('msg'),view=$('view');
+const fallback=()=>msg.innerHTML='เปิดโมเดลไม่ได้ในอุปกรณ์นี้ · <a href="africa-v81-preview.jpg">ดูภาพสำรอง</a>';
+try{
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.append(r.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,600);
+scene.background=new T.Color(0xe3e5dc);
+scene.add(new T.HemisphereLight(0xfff7e3,0xccb5b4,1.21));
+const sun=new T.DirectionalLight(0xfff5de,2.15);
+sun.position.set(130,75,57);sun.target.position.set(170,1,102);scene.add(sun,sun.target);
+sun.castShadow=true;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
+Object.assign(sun.shadow.camera,{left:-51,right:51,bottom:-50,top:50,near:1,far:190});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;
+const ground=new T.Mesh(new T.PlaneGeometry(450,450),new T.ShadowMaterial({opacity:.21}));
+ground.rotation.x=-Math.PI/2;ground.position.set(173,-.64,102);ground.receiveShadow=true;scene.add(ground);
+const modes={old:'v8 • รวมชั้นจำลองเดิม',new:'v8.1 • ข้อมูลเขียนแบบ รวมส่วนประมาณเดิมที่ระบุในแบบ',vis:'v8.1 • ผิวปิดจำลอง 157 ชิ้น ไม่ใช้ถอดปริมาณ',diff:'สีทอง • ผิวเสริมใหม่ที่มองเห็น'};
+const target=new T.Vector3(),delta=new T.Spherical();let mode='vis',focus='',queued=false;
+function draw(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;camera.position.setFromSpherical(delta).add(target);camera.lookAt(target);ground.visible=!terrain&&camera.position.y>1;r.render(scene,camera)})}
+const marks=new T.Group();scene.add(marks);
+const meshes=[];
+let terrain=false;
+$('terrain').onclick=()=>{terrain=!terrain;$('terrain').setAttribute('aria-pressed',terrain);apply(mode)};
+function apply(value){
+ mode=value;
+ for (const m of meshes) {
+  const {tag,kind,material,change}=m.userData;
+  m.visible=(!focus||focus.split(' ').includes(tag)) && (kind===0 || kind===1&&mode!=='new' || kind===2&&['vis','diff'].includes(mode));
+  if(kind>=3)m.visible=terrain;
+  if(change){const a=m.geometry.attributes.position;const [ids,prev,updated]=change;
+   ids.forEach((id,k)=>a.array.set((mode==='old'?prev:updated).subarray(3*k,3*k+3),id*3));a.needsUpdate=true}
+  m.material=kind===2&&mode==='diff'?gold:material;
+ }
+ for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===mode);
+ $('note').textContent=modes[mode]+'　·　ลากเพื่อหมุน เลื่อนเพื่อซูม';r.shadowMap.needsUpdate=true;draw()
+}
+const presets={orbit:[[169,3.6,82],[189,65,2.6],30.6,'R001 R002 R004 R006'],all:[[174,3,104],[217,111,20],43,''],top:[[167,4,89],[167,103,88.97],39,'R001 R002 R004 R006'],cave:[[170,1.8,124],[178,6,95],48,'R005 CAVE']};
+Object.assign(presets,{
+ back:[[178,5,86],[170,7,112],56,'R002'],
+ side:[[157,4,83],[127,4,87],53,'R001'],
+ arch:[[146,3,101],[145,2.4,82],54,'R004'],
+ under:[[145,2.65,101.6],[145,1.58,97.3],98,'R004'],
+ small:[[198,3,116],[170,7,115],52,'R013 R007 R010'],
+ all:[[175,2,111],[190,151,68],58,'']
+});
+const gold=new T.MeshStandardMaterial({color:0xd99228,side:T.DoubleSide});
+function reset(){
+ let [t,p,f,s]=presets[view.value]||presets.orbit;target.fromArray(t);delta.setFromVector3(new T.Vector3(...p).sub(target));focus=s;
+ camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(f/2))/Math.min(camera.aspect,1.6)));camera.updateProjectionMatrix();apply(mode)
+}
+function size(){camera.aspect=innerWidth/innerHeight;r.setSize(innerWidth,innerHeight);reset()}
+window.onresize=size;size();view.onchange=reset;$('reset').onclick=reset;
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>apply(b.dataset.v);
+const c=r.domElement,pointers=new Map();let pinch=0;
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);pinch=0};
+c.onlostpointercapture=e=>pointers.delete(e.pointerId);
+function zoom(k){delta.radius=T.MathUtils.clamp(delta.radius*k,.16,320);draw()}
+c.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
+c.onpointermove=e=>{let old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pointers.size===2){const [a,b]=pointers.values(),d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch&&d)zoom(pinch/d);pinch=d;return}
+ delta.theta-=(e.clientX-old[0])*.006;delta.phi=T.MathUtils.clamp(delta.phi-(e.clientY-old[1])*.006,.001,2.35);draw()};
+const model=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.91});
+model.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 localP;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlocalP=position;');
+ shader.fragmentShader='varying vec3 localP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec3 p=localP;
+ float wide=sin(3.4*p.x+2.1*p.z+sin(p.y*3.)) * cos(p.z*3.5+p.y*5.7);
+ float grain=fract(sin(dot(floor(p*84.),vec3(.173,.739,.83)))*4513.);
+ float grit=fract(sin(dot(floor(p*19.),vec3(.27,.81,.471)))*6447.);
+ diffuseColor.rgb*=.87+.081*wide+.15*grain+.11*grit;
+ `);
+};
+async function loadBatch(batch){
+ const res=await fetch('./af81-'+batch+'.bin');if(!res.ok)throw Error('Missing '+batch);
+ const data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ let i=0;const dec=new TextDecoder();
+ function read(type,count){const a=new type(data,i,count);i+=a.byteLength;return a}
+ while(i<data.byteLength){
+  const tag=dec.decode(read(Uint8Array,8)).replaceAll('\0','');
+  const [kind,red,green,blue]=read(Uint8Array,4),[n,m,k]=read(Uint32Array,3);
+  const a=read(Float32Array,3*n),nc=read(Int8Array,4*n),indices=read(Uint32Array,m);
+  const ids=read(Uint32Array,k),prev=read(Float32Array,3*k);
+  const g=new T.BufferGeometry(),norm=new Int8Array(3*n),color=new Uint8Array(3*n),rgb=[red,green,blue].map(x=>255*Math.pow(x/255,2.2));
+  for(let j=0;j<n;j++){
+   const lum=(nc[4*j+3]&255)/155;
+   for(let l=0;l<3;l++){norm[3*j+l]=nc[4*j+l];color[3*j+l]=Math.min(255,rgb[l]*lum)}
+  }
+  g.setIndex(new T.BufferAttribute(indices,1));
+  g.setAttribute('position',new T.BufferAttribute(a,3));
+  g.setAttribute('color',new T.BufferAttribute(color,3,true));
+  g.setAttribute('normal',new T.BufferAttribute(norm,3,true));
+  const o=new T.Mesh(g,model);o.castShadow=o.receiveShadow=true;
+  o.userData={tag,kind,material:model};
+  if(k){const updated=new Float32Array(k*3);ids.forEach((id,h)=>updated.set(a.subarray(3*id,3*id+3),h*3));o.userData.change=[ids,prev,updated]}
+  scene.add(o);meshes.push(o);
+  if(kind===0){
+   g.computeBoundingSphere();const bb=g.boundingSphere;
+   presets[tag]=[bb.center.toArray(),bb.center.clone().add(new T.Vector3(.7,.85,-2.3).multiplyScalar(bb.radius)).toArray(),58,tag];
+   view.add(new Option('หิน • '+tag,tag))
+  }
+ }
+}
+loadBatch('main').then(async()=>{
+ msg.hidden=true;reset();
+ $('note').textContent+=' • กำลังโหลดกลุ่มย่อย';
+ await Promise.all([loadBatch('minor'),loadBatch('ground')]);
+ if(meshes.length!==335)throw Error('Model manifest '+meshes.length);
+ const start=new URLSearchParams(location.search).get('view');
+ if(start&&Object.hasOwn(presets,start))view.value=start;
+ reset();document.body.dataset.ready='true'
+}).catch(e=>{msg.hidden=false;fallback();console.error(e)});
+
+}catch(e){fallback();console.error(e)}
+</script></html>
